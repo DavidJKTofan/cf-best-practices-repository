@@ -1,0 +1,60 @@
+{
+	"3": {
+		"prerequisites": "Request-phase WAF custom-rule and rate-limiting Log actions require Enterprise. The response-WAF announcement describes separate Log/Block availability on all plans; confirm the current rollout, action, field, and quota in the target zone."
+	},
+	"11": {
+		"description": "If needed for diagnostics, enable payload logging for matched WAF rules.",
+		"prerequisites": "Enterprise WAF with payload logging entitlement; Super Administrator to configure it; a customer-managed encryption key pair.",
+		"expressions_configuration_details": "Configure via WAF Managed Rules settings.",
+		"source_reference": "https://developers.cloudflare.com/waf/managed-rules/payload-logging/",
+		"notes": "Upload the public key and retain the private key securely outside Cloudflare. Logging captures matched payloads only after enablement; Cloudflare cannot decrypt them and will not request the private key. Preserve payload logging configuration when patching execute rules."
+	},
+	"56": {
+		"description": "Configure Logpush to send detailed Firewall events, HTTP request, or other logs to a storage service (R2, S3) or SIEM.",
+		"prerequisites": null,
+		"expressions_configuration_details": null,
+		"notes": "Logpush is strongly recommended for long-term storage and non-sampled logs. Since Birthday Week 2026 it is available on all plans (pay-as-you-go), including Logpush Transformers to filter, redact, and reformat logs with SQL before delivery."
+	},
+	"100": {
+		"prerequisites": "Active Cloudforce One subscription for cf.intel.ip fields; numeric WAF attack score entitlement and enabled detection for the example.",
+		"expressions_configuration_details": "(any(cf.intel.ip.datasets[*] == \"waf\") and cf.waf.score lt 20)",
+		"source_reference": "https://developers.cloudflare.com/waf/detections/threat-intelligence/",
+		"notes": "Threat-intelligence values reflect recent IP activity and can aggregate different events; IPs may be shared. Observe and combine with endpoint-specific signals before blocking. Free investigation tools do not imply free access to cf.intel.ip rule fields. Treat detection failures separately; a missing score is not a clean request.",
+		"expression": "(any(cf.intel.ip.datasets[*] == \"waf\") and cf.waf.score lt 20)"
+	},
+	"103": {
+		"description": "Learn request field types and constraints for selected operations, review conformance, and explicitly enforce the learned detection with a scoped security rule. Learned profiles are not a complete request allowlist.",
+		"prerequisites": "Closed beta for invited Enterprise customers; customers with API Security already have access.",
+		"expressions_configuration_details": "Select Learn profile for the chosen operation; discovery and manual operation creation do not start learning automatically. Review Profile Analysis and representative valid/invalid requests. The example matches a learned violation; choose a plan-appropriate observation action before narrow enforcement. Export an approved learned schema and upload it for validation if you need a fixed contract."
+	},
+	"104": {
+		"prerequisites": "Available on all plans; the underlying detections and chosen rule action still require their own entitlement. Log requires Enterprise.",
+		"expressions_configuration_details": "(http.host eq \"www.example.com\" and http.request.uri.path eq \"/login\" and http.request.method eq \"POST\" and any(cf.appsec.request.failed_detections[*] in {\"waf_credential_check\" \"waf_score\"}))",
+		"notes": "Introduced 2026-10-09. IDs report failures before custom-rule evaluation; [] means no failures were reported, not that all possible detections ran. Observe len(cf.appsec.request.failed_detections) gt 0 before deciding a scoped fail-closed policy. Other IDs cover content scanning, signatures, and AI prompt detections. The field itself neither enables detectors nor changes their behavior. A Request Header Transform Rule may forward join(cf.appsec.request.failed_detections, \",\") to the origin."
+	},
+	"105": {
+		"prerequisites": "API Shield JWT validation entitlement and a configured token source, keys, and token configuration.",
+		"expressions_configuration_details": "(http.host eq \"api.example.com\" and starts_with(http.request.uri.path, \"/v1/\") and not any(cf.api_gateway.tokens.valid[*] eq \"<TOKEN_CONFIGURATION_ID>\"))",
+		"notes": "Action: Block after observation. Replace the configuration ID and exclude only legitimate token-issuance/refresh endpoints. WAF rules act when expressions are true; legacy API JWT validation rules act when their policy is false. is_jwt_valid() is not available in WAF custom rules. Validate expected issuer/audience and authorization requirements explicitly; rate-limit by a verified stable subject where supported.",
+		"expression": "(http.host eq \"api.example.com\" and starts_with(http.request.uri.path, \"/v1/\") and not any(cf.api_gateway.tokens.valid[*] eq \"<TOKEN_CONFIGURATION_ID>\"))"
+	},
+	"108": {
+		"prerequisites": "Announcement-based guidance from 2026-10-21. Full-transaction WAF was announced for all plans; managed rulesets, individual rules, rollout, and contract entitlements still need target-zone verification.",
+		"expressions_configuration_details": "Inventory available response-aware managed protections and actions. Test harmless representative success, error, and disclosure cases in staging. Review evidence and false positives before changing enforcement; retain request-side prevention and origin fixes.",
+		"source_reference": "https://blog.cloudflare.com/full-transaction-waf/",
+		"notes": "Response evidence can help distinguish an attempted attack from an apparent outcome, but it is not proof that every exploit succeeded or failed. Response blocking cannot reverse database writes, outbound calls, or other origin-side effects. Executable response-signature fields and phase configuration are intentionally omitted pending authoritative reference and entitlement verification."
+	},
+	"109": {
+		"description": "Where available, use response-side security rules to contain selected disclosures or unsafe responses while fixing their origin cause.",
+		"prerequisites": "The full-transaction WAF announcement describes up to three custom response rules on all plans with Log and Block. Confirm current rollout, quota, supported fields, and actions in the target zone before deployment.",
+		"expressions_configuration_details": "Start with observation of a narrow hostname and operation, validate ordinary errors and permitted clients, then block only confirmed unwanted responses. Review rollback and request-side prevention. This is not the custom error body returned by a request-phase Block action.",
+		"source_reference": "https://blog.cloudflare.com/full-transaction-waf/",
+		"notes": "Announcement-only configuration guidance: no paste-ready expression or phase name is supplied. Arbitrary custom response-body matching is not available according to the announcement. Do not infer request-phase Log entitlements from response-rule availability. A client-supplied internal-user header is not identity; require a verified assertion protected from spoofing. Blocking a response does not undo an origin-side transaction.",
+		"expression": null
+	},
+	"111": {
+		"expressions_configuration_details": "Review detections and representative legitimate requests in Security Analytics. Select documented request signature fields for a specific operation and validate configuration before observation and enforcement. Preserve a rollback version and inspect detector failures separately.",
+		"notes": "Detection does not itself mitigate. A signature match or absence is not proof of exploit outcome or comprehensive inspection. Do not conflate Early Access request-signature fields with newly announced response-signature fields. Avoid blocking broad categories without traffic review; use non-interactive controls for APIs.",
+		"expression": null
+	}
+}

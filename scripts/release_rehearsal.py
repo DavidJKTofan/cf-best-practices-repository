@@ -65,6 +65,19 @@ def unchanged(db, before, except_tables=()):
             require(rows(db, table, columns) == values, "Existing table data changed unexpectedly")
 
 
+def verify_patch_identities(db, before):
+    """Allow only trigger-created legacy identities for newly added legacy rows."""
+    columns, original = before["CatalogEntries"]
+    after = rows(db, "CatalogEntries", columns)
+    require(set(original) <= set(after), "Content patch changed an existing catalog identity")
+    previous_ids = {row[0] for row in before["BestPractices"][1]}
+    new_ids = {row[0] for row in rows(db, "BestPractices")} - previous_ids
+    added = set(after) - set(original)
+    fields = [columns.index(name) for name in ("practice_id", "legacy_practice_id", "published_revision_id")]
+    require({tuple(row[index] for index in fields) for row in added} == {(id_, id_, None) for id_ in new_ids},
+            "Content patch added an unexpected catalog identity or publication")
+
+
 def integrity(db):
     require(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "SQLite integrity check failed")
     require(not db.execute("PRAGMA foreign_key_check").fetchall(), "Foreign-key violations")
@@ -209,7 +222,8 @@ def rehearse(db, baseline, sequences):
     for name in content.PATCHES:
         content.apply_twice(db, (ROOT / name).read_text(), name)
         integrity(db)
-    unchanged(db, before_patches, ("BestPractices", "Categories", "CloudflareFeatures", "CatalogTaxa", "CatalogTaxonAliases"))
+    unchanged(db, before_patches, ("BestPractices", "Categories", "CloudflareFeatures", "CatalogTaxa", "CatalogTaxonAliases", "CatalogEntries"))
+    verify_patch_identities(db, before_patches)
     require({row[0] for row in before_patches["BestPractices"][1]} <= {row[0] for row in rows(db, "BestPractices")}, "Patch removed a legacy ID")
     verify_sequence_floor(db, floor)
     verify_catalog(db, public_seed=False)

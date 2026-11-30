@@ -126,7 +126,7 @@ test('all three typed pilots have complete same-revision HTML, Markdown, JSON an
 
 test('all legacy links still render the unchanged v1 content, and practice 18 keeps separate match conditions', async () => {
 	const { data } = await (await server.fetch('/api/practices')).json();
-	assert.equal(data.length, 119);
+	assert.equal(data.length, 122);
 	for (const row of data) {
 		const { response, text } = await read(`/practices/${row.practice_id}`);
 		assert.equal(response.status, 200);
@@ -150,6 +150,34 @@ test('all legacy links still render the unchanged v1 content, and practice 18 ke
 	assert.ok(html.includes('Enterprise'));
 	assert.ok(md.includes(p.expression));
 	assert.ok(md.includes(p.notes));
+});
+
+test('November security additions and corrected examples retain full HTML, Markdown and API safety guidance', async () => {
+	const { data } = await (await server.fetch('/api/practices')).json();
+	const additions = [
+		['Test Object Authorization with the API Vulnerability Scanner', 'Never run an unapproved production scan.'],
+		['Authenticate Private Storage Reads with Scoped SigV4 Signing', 'Origin authentication is NOT visitor authorization'],
+		['Secure Logpush Delivery Through Dedicated Egress', 'ASN filtering alone'],
+	];
+	for (const [title, warning] of additions) {
+		const row = data.find((entry) => entry.title === title);
+		assert.ok(row, title);
+		const html = (await read(`/practices/${row.practice_id}`)).text;
+		const md = unescapeMarkdown((await read(`/practices/${row.practice_id}.md`)).text);
+		const json = await (await server.fetch(`/api/v2/entries/${row.practice_id}`)).json();
+		assert.equal(json.data.title, title);
+		assert.ok(html.includes(warning) && md.includes(warning), title);
+		assert.ok(html.includes(row.source_reference) && md.includes(row.source_reference), title);
+		if (row.expression) assert.ok(md.includes(row.expression), title);
+	}
+	const responseExample = data.find((row) => row.practice_id === 109);
+	assert.ok(responseExample.expression.includes('http.response.code eq 500'));
+	for (const path of ['/practices/109', '/practices/109.md']) {
+		const text = unescapeMarkdown((await read(path)).text);
+		assert.ok(text.includes('initial action Log'));
+		assert.ok(text.includes('http_response_firewall_custom'));
+		assert.ok(text.includes('blocking does not undo origin-side effects'));
+	}
 });
 
 const attr = (node, name) => node.attrs?.find((a) => a.name === name)?.value;

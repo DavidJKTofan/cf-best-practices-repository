@@ -15,12 +15,26 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import release_rehearsal as release
 
 
-def fixture(baseline):
+def fixture(baseline, *, pending_additions=False):
     db = sqlite3.connect(":memory:")
     db.row_factory = sqlite3.Row
     for migration in release.MIGRATIONS[:baseline]:
         db.executescript(migration.read_text())
     db.executescript((ROOT / "initial_data.sql").read_text())
+    if pending_additions:
+        # Only these synthetic cases need the public pre-review population.
+        # Ordinary fixtures still exercise the complete refreshed production seed.
+        titles = (
+            "Test Object Authorization with the API Vulnerability Scanner",
+            "Authenticate Private Storage Reads with Scoped SigV4 Signing",
+            "Secure Logpush Delivery Through Dedicated Egress",
+        )
+        placeholders = ", ".join("?" for _ in titles)
+        if baseline >= 6:
+            db.execute(f"""DELETE FROM CatalogEntries WHERE legacy_practice_id IN (
+                SELECT practice_id FROM BestPractices WHERE title IN ({placeholders}))""", titles)
+        deleted = db.execute(f"DELETE FROM BestPractices WHERE title IN ({placeholders})", titles)
+        assert deleted.rowcount == 3, "Historical addition fixture no longer matches the public seed"
     db.execute("INSERT INTO PracticeCreations VALUES ('PRIVATE_RECEIPT', 'PRIVATE_HASH', 18, '2026-01-01')")
     # A deleted high ID and unrelated private state must survive, too.
     db.execute("UPDATE sqlite_sequence SET seq = 9000 WHERE name = 'BestPractices'")
@@ -78,10 +92,10 @@ class ReleaseRehearsalTests(unittest.TestCase):
             self.assertFalse("sqlite_stat4" in before)
             self.assertIn("PrivateStatistics", before)
             release.rehearse(db, 5, sequences(db))
-            release.unchanged(db, before)
+            release.unchanged(db, before, ("BestPractices",))
             db.execute("UPDATE PrivateStatistics SET value = 'changed'")
             with self.assertRaisesRegex(AssertionError, "Existing table data changed"):
-                release.unchanged(db, before)
+                release.unchanged(db, before, ("BestPractices",))
 
     def test_all_baselines_preserve_private_state_and_do_not_contaminate_with_probes(self):
         for baseline in release.BASELINES:
@@ -109,11 +123,31 @@ class ReleaseRehearsalTests(unittest.TestCase):
                     release.rehearse(db, 5, mutation(sequences(db)))
 
     def test_restores_deleted_id_floor_missing_from_sql_dump(self):
-        with closing(fixture(5)) as db:
+        with closing(fixture(5, pending_additions=True)) as db:
             captured = sequences(db)
             db.execute("UPDATE sqlite_sequence SET seq = 120 WHERE name = 'BestPractices'")
             release.rehearse(db, 5, captured)
-            self.assertEqual(9000, sequences(db)["CatalogEntries"])
+            self.assertGreater(sequences(db)["CatalogEntries"], 9000)
+
+    def test_content_additions_preserve_existing_identities_and_reject_unrelated_reservations(self):
+        with closing(fixture(7, pending_additions=True)) as db:
+            before = release.capture(db)
+            release.rehearse(db, 7, sequences(db))
+            release.verify_patch_identities(db, before)
+            added = db.execute(
+                "SELECT practice_id FROM BestPractices WHERE practice_id > 900001 ORDER BY practice_id"
+            ).fetchall()
+            self.assertEqual(3, len(added))
+            db.execute("INSERT INTO CatalogEntries DEFAULT VALUES")
+            with self.assertRaisesRegex(AssertionError, "unexpected catalog identity"):
+                release.verify_patch_identities(db, before)
+
+    def test_content_identity_check_rejects_changes_to_existing_publication_pointers(self):
+        with closing(fixture(7)) as db:
+            before = release.capture(db)
+            db.execute("UPDATE CatalogEntries SET published_revision_id = NULL WHERE practice_id = 810001")
+            with self.assertRaisesRegex(AssertionError, "existing catalog identity"):
+                release.verify_patch_identities(db, before)
 
     def test_rejects_wrong_partial_and_newer_baselines_or_ledgers(self):
         with closing(fixture(5)) as db:

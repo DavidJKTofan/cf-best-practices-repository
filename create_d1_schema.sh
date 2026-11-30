@@ -54,6 +54,7 @@ if [[ "$SEED" == true ]]; then
 		npx wrangler d1 execute DB --local --file=./data/content-review-2026-10-29.sql
 		npx wrangler d1 execute DB --local --file=./data/catalog-taxonomy.sql
 		npx wrangler d1 execute DB --local --file=./data/phase5-products.sql
+		npx wrangler d1 execute DB --local --file=./data/content-review-2026-11-30.sql
 		# Native Phase 5 snapshots are opt-in disposable previews, never ordinary/remote seeds.
 	fi
 fi

@@ -44,14 +44,17 @@ def database(seed=True):
 
 
 class Phase5Tests(unittest.TestCase):
-    def test_audit_covers_each_existing_id_once_without_inventing_verification(self):
+    def test_dated_audit_retains_all_119_original_ids_without_inventing_verification(self):
         audit = (ROOT / "docs/phase5/legacy-audit.md").read_text()
         rows = re.findall(r"^\|\s*(\d+)\s*\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|$", audit, re.M)
-        with database() as db:
+        # The dated Phase 5 audit covers the retained production seed, not later additions.
+        with database(seed=False) as db:
+            db.executescript((ROOT / "initial_data.sql").read_text())
             ids = {row[0] for row in db.execute("SELECT practice_id FROM BestPractices")}
+            audited_ids = {int(row[0]) for row in rows}
             self.assertEqual(119, len(rows))
-            self.assertEqual(ids, {int(row[0]) for row in rows})
-            self.assertEqual(len(ids), len(rows))
+            self.assertTrue(audited_ids <= ids)
+            self.assertEqual(119, len(audited_ids))
             for _, family, products, kind, reason in rows:
                 self.assertIn(family.strip(), {"application-services", "cloudflare-one", "developer-platform", "network-services", "platform-operations"})
                 self.assertIn(kind.strip(), {"recommendation", "rule-policy", "reference-architecture", "implementation-guide", "operational-runbook"})
@@ -60,13 +63,14 @@ class Phase5Tests(unittest.TestCase):
     def test_local_patch_twice_preserves_legacy_and_populates_only_two_starter_families(self):
         with database() as db:
             before = [tuple(row) for row in db.execute("SELECT * FROM BestPractices ORDER BY practice_id")]
+            legacy_count = len(before)
             apply_twice(db, SQL, "Phase 5 disposable starters")
             verify_catalog(db)
             self.assertEqual(before, [tuple(row) for row in db.execute("SELECT * FROM BestPractices ORDER BY practice_id")])
             self.assertEqual([("cloudflare-one", 2), ("developer-platform", 2)], [tuple(row) for row in db.execute("SELECT primary_family, COUNT(*) FROM PublishedCatalog WHERE schema_version = 1 GROUP BY primary_family ORDER BY 1")])
-            self.assertEqual(123, db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
+            self.assertEqual(legacy_count + 4, db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
             self.assertFalse(db.execute("SELECT lower(title) FROM PublishedCatalog GROUP BY lower(title) HAVING COUNT(*) > 1").fetchall())
-            self.assertEqual(119, db.execute("SELECT COUNT(*) FROM PublishedCatalog WHERE v1_eligible = 1").fetchone()[0])
+            self.assertEqual(legacy_count, db.execute("SELECT COUNT(*) FROM PublishedCatalog WHERE v1_eligible = 1").fetchone()[0])
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM EditorialReviews").fetchone()[0])
 
     def test_collisions_and_deleted_id_high_water_fail_before_any_snapshot_write(self):
@@ -104,7 +108,8 @@ class Phase5Tests(unittest.TestCase):
             verify_catalog(clean)
             self.assertEqual([tuple(row) for row in db.execute("SELECT * FROM PublishedCatalog ORDER BY practice_id")], [tuple(row) for row in clean.execute("SELECT * FROM PublishedCatalog ORDER BY practice_id")])
             self.assertEqual(2, clean.execute("SELECT COUNT(*) FROM CatalogRevisions WHERE json_extract(body_json, '$.variant') = 'operational-runbook'").fetchone()[0])
-            self.assertEqual(119, clean.execute("SELECT COUNT(*) FROM BestPractices").fetchone()[0])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM BestPractices").fetchone()[0],
+                             clean.execute("SELECT COUNT(*) FROM BestPractices").fetchone()[0])
 
 
 if __name__ == "__main__":

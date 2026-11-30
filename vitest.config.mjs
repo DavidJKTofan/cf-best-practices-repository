@@ -13,6 +13,9 @@ export default defineConfig({
 			miniflare: {
 				// Test-only binding so test/apply-migrations.js can build the schema from ./migrations
 				bindings: {
+					TEST_REVIEW_SQL: wrangler.unstable_splitSqlQuery(
+						await readFile(new URL('./data/content-review-2026-11-30.sql', import.meta.url), 'utf8'),
+					),
 					TEST_STARTER_SQL: wrangler.unstable_splitSqlQuery(
 						await readFile(new URL('./data/phase5/local-starters.sql', import.meta.url), 'utf8'),
 					),
@@ -25,6 +28,7 @@ export default defineConfig({
 								'data/content-review-2026-10-29.sql',
 								'data/catalog-taxonomy.sql',
 								'data/phase5-products.sql',
+								'data/content-review-2026-11-30.sql',
 							].map(async (path) => wrangler.unstable_splitSqlQuery(await readFile(new URL(path, import.meta.url), 'utf8'))),
 						)
 					).flat(),

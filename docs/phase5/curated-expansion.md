@@ -54,8 +54,9 @@ The ordinary active patch list, in order, is:
 2. `data/content-review-2026-10-29.sql`
 3. `data/catalog-taxonomy.sql`
 4. **`data/phase5-products.sql`** — public labels for Access, Tunnel, Workers and D1 only; no entries, role grants or legacy assignments.
+5. `data/content-review-2026-11-30.sql` — ten corrections and three new legacy-authoritative recommendations; apply last. [Approved production application and seed refresh](../rollout-2026-11-30.md) completed November 30.
 
-`scripts/verify-content.py`, `create_d1_schema.sh --local --seed`, `db:seed:local`, Vitest and the built-frontend harness use that list. Every active file is applied twice, comparing full data, timestamps and sequences. This phase adds no migration, binding, dependency or production-seed refresh.
+`scripts/verify-content.py`, `create_d1_schema.sh --local --seed`, `db:seed:local`, Vitest and the built-frontend harness use that list. Every active file is applied twice, comparing full data, timestamps and sequences. Phase 5 itself added no migration, binding, dependency or seed refresh. The later approved security release refreshed the seed to **122 legacy rows**; the dated audit still covers its original 119 IDs. Current starter previews contain **126 published / 122 v1** rows; all four starters remain outside normal seeding and production.
 
 **`data/phase5/local-starters.sql` is deliberately not an active patch. Never apply it remotely or to an ordinary development database.** It creates public snapshots only in disposable tests/previews, without pretending to create real editorial approvals. `scripts/phase5-content.py` deterministically generates it from JSON and checks parity; collision/altered-snapshot/deleted-ID high-water guards fail closed. Tests twice-apply the snapshot and check legacy preservation, publication selection and sanitized export/reload. This is not a production publication mechanism.
 

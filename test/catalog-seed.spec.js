@@ -24,7 +24,19 @@ it('serves and validates every real public seed/patch body through the same v2 d
 		path = page.links.next;
 		if (!path) expect(seen.size).toBe(page.total);
 	}
-	expect(seen.size).toBeGreaterThanOrEqual(119);
+	expect(seen.size).toBe(122);
+});
+
+it('reapplies the November security review in D1 without changing content, timestamps or allocators', async () => {
+	const rows = () => env.DB.prepare('SELECT * FROM BestPractices ORDER BY practice_id').all();
+	// A fixed old timestamp detects accidental writes even if tests run in the same second.
+	await env.DB.prepare("UPDATE BestPractices SET updated_at = '2001-01-01 00:00:00'").run();
+	const before = await rows();
+	const sequences = await env.DB.prepare('SELECT * FROM sqlite_sequence ORDER BY name').all();
+	await env.DB.batch(env.TEST_REVIEW_SQL.map((sql) => env.DB.prepare(sql)));
+	await env.DB.batch(env.TEST_REVIEW_SQL.map((sql) => env.DB.prepare(sql)));
+	expect((await rows()).results).toEqual(before.results);
+	expect((await env.DB.prepare('SELECT * FROM sqlite_sequence ORDER BY name').all()).results).toEqual(sequences.results);
 });
 
 it('contains no private drafts, receipts, unreferenced revisions, or draft-only IDs in the public seed', async () => {

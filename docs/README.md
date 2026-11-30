@@ -2,22 +2,25 @@
 
 [Project overview & local setup](../README.md) · [Contributor rules](../AGENTS.md) · [Live guide](https://db.automatic-demo.com)
 
-## Production checkpoint — 2026-11-11
+## Production checkpoint — 2026-11-30
 
-**Serving release:** owner-requested new-tab links and neutral Levels, built from **uncommitted local changes on `9024693` (`v1.2`)**, deployed at 100% traffic as version `72bae87e-8c70-4f6b-a6e2-f349a738bc24`. Deployment used the verified local Astro build, generated `dist/server/wrangler.json` and Wrangler `--strict`; existing Workers Builds is unchanged. See [source, version and deployment evidence](rollout-2026-11-11-v1.2.md#new-tab-and-neutral-level-follow-up).
+**Serving release:** [security content and dependency update](rollout-2026-11-30.md), from **uncommitted local changes on `9024693`**, deployed at 100% as `66ccc170-27d9-4d28-a066-2dcce724005f`. The owner approved deployment and the subsequent Astro/Hono patch updates after an audit blocker. Deployment used the checked Astro artifact, generated `dist/server/wrangler.json` and Wrangler `--strict`; existing Workers Builds is unchanged.
 
-**UI verification is incomplete:** the latest unchanged full smoke passes **10/10**, including anonymous denial, filters, discovery and independent HITs. Homepage/catalog/practice 1 pass **30** live viewport/theme combinations. However, `/practices/18` still returns older cached HTML with same-tab links and its previous stylesheet URL, which now returns **404**. Fresh practice 1/2 responses use the new links/CSS. This cache/deployment discrepancy needs owner-led investigation and separately approved remediation; a passing representation smoke does not certify UI freshness.
+Production D1 and the refreshed public seed contain **122 legacy/published recommendations (104 Security)**: ten corrections and three additions, IDs **121–123**. All seven migrations were already present; no migration write was needed. Fresh private-copy offline/local-D1 rehearsal, exact data/private-state comparisons and 140 local built-Worker requests passed before application/deployment.
 
-- Public reads confirm **119 legacy/published practices**. Private drafts, roles and revisions were not re-inspected; zero native state was last established during the initial private inspection.
-- This UI release changed no D1 data, schema, bindings, cache or security policy. The [initial scoped release](rollout-2026-10-31.md) applied migrations 0006–0007; [v1.1](rollout-2026-10-31-v1.1.md) remains historical evidence.
+- Latest unchanged smoke passes **10/10**, including anonymous denial, recorded filters, discovery and independent HTML/Markdown HITs. Another **42 live requests** verify every v1 row against D1, all thirteen revised/new HTML/Markdown/JSON details, and practice 18's available stylesheet. Its prior stylesheet 404 does not reproduce on this path; the historical cause/global/browser-cache behavior is not established.
+- Preflight passes **227 runtime + 43 built frontend** tests, strict types/import/discovery/content/release checks, generated types, Astro check/build and strict dry run. Astro/Hono are **7.4.13/4.13.23** in root/proof; full and production-only audits are clean in both packages.
+- Original private/native data and catalog identities are preserved. No schema, binding, cache/security policy, native grant/publication, explicit purge, commit or push. The [initial scoped release](rollout-2026-10-31.md) applied migrations 0006–0007; [November 11 UI evidence](rollout-2026-11-11-v1.2.md) remains historical.
 - Independent review, isolated staging, exact-artifact recovery, authenticated mutations/retries, purge propagation and operational sign-off remain open. Scoped deployment approval does not close these gates.
 - Pilots and four curated starters are disposable local fixtures, not production publications. Live native publication and role provisioning need separate review, rehearsal and approval.
-- Fresh preflight passed **226 runtime + 42 built frontend** tests and the full checks in the release record. Local targeted browser coverage passed **40** viewport/theme/script-mode combinations; all four Levels are neutral in both themes and Markdown/footer clicks open safe new tabs.
+- No new manual browser matrix or accessibility certification. Prior UI viewport/theme/script-mode evidence remains dated and separate.
 - Earlier v1.2 smoke failed anonymous denial with **429**; the first follow-up smoke failed the homepage group. Neither failure reproduced in the latest complete run, and their causes remain unestablished. No assertion or security control was relaxed.
 
 This is a dated checkpoint, not a live status endpoint. Use the [release runbook](phase6/rehearsal-and-rollout.md), [operational acceptance checklist](phase6/operational-acceptance.md) and [roadmap](cloudflare-platform-roadmap.md) for remaining gates and next actions.
 
 ## Documentation map
+
+**Content review — 2026-11-30:** the [source review](../data/content-review-2026-11-30.md) and [release evidence](rollout-2026-11-30.md) cover BOLA scanning, private-storage SigV4 signing, authenticated dedicated-egress Logpush and ten corrections. Production, the public seed and ordinary patched local catalogs contain **122 practices (104 Security)**.
 
 | Topic                                           | Reference                                                                                                                                     |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -97,7 +100,7 @@ Keep the minimal reference UI, exact system font stacks in [AGENTS.md](../AGENTS
 
 Markdown reading links and every footer anchor use `target="_blank" rel="noopener noreferrer"` in HTML, without JavaScript. Preserve effective Markdown queries and same-tab ordinary navigation. Catalog enhancements debounce text by 350ms, apply selects immediately and preserve focus/history; native GET forms remain usable. Pagination bounds response size, not substring/count/deep-offset query cost.
 
-Content must cite current official sources and record prerequisites, product/phase/action availability, plan entitlements, maturity, limitations and rollback. Record fact-verification dates separately from editorial timestamps; do not invent taxonomy or freshness. Request-phase custom/rate-limiting Log requires Enterprise, and browser challenges are unsuitable for APIs. See the [October 29 review](../data/content-review-2026-10-29.md) and [earlier review](../data/content-review-2026-10-15.md).
+Content must cite current official sources and record prerequisites, product/phase/action availability, plan entitlements, maturity, limitations and rollback. Record fact-verification dates separately from editorial timestamps; do not invent taxonomy or freshness. Request-phase custom/rate-limiting Log requires Enterprise, while response custom-rule Log is all-plan; browser challenges are unsuitable for APIs. See the [November 30 review](../data/content-review-2026-11-30.md), [October 29 review](../data/content-review-2026-10-29.md) and [earlier review](../data/content-review-2026-10-15.md).
 
 Public indexing and AI answer retrieval are intentional: `search=yes, ai-input=yes, ai-train=no`. Preserve the published crawler restrictions, dashboard/infrastructure exclusions and owner-approved security controls. Inspect and obtain approval before policy changes; a dry run does not prove real traffic matches. Public JSON, dashboard and 404 responses remain `noindex`, not the whole site.
 

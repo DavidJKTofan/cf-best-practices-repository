@@ -12,6 +12,7 @@ PATCHES = (
     "data/content-review-2026-10-29.sql",
     "data/catalog-taxonomy.sql",
     "data/phase5-products.sql",
+    "data/content-review-2026-11-30.sql",
 )
 TEXT_LIMITS = {
     "title": 500,
@@ -105,13 +106,14 @@ def main():
             "SELECT expressions_configuration_details, notes FROM BestPractices WHERE practice_id = 103"
         ).fetchone()
         require("Learn profile" in profile[0] and "uniqueness" in profile[1], "Missing profile learning/limitations")
-        response_examples = db.execute(
-            "SELECT expression FROM BestPractices WHERE title IN (?, ?)",
+        response_examples = dict(db.execute(
+            "SELECT title, expression FROM BestPractices WHERE title IN (?, ?)",
             ("Review Full-Transaction WAF Protection", "Contain Disclosures with Scoped Custom Response Rules"),
-        ).fetchall()
+        ))
         require(
-            len(response_examples) == 2 and all(row[0] is None for row in response_examples),
-            "Unverified response examples must not be executable",
+            len(response_examples) == 2 and response_examples["Review Full-Transaction WAF Protection"] is None
+            and 'http.response.code eq 500' in (response_examples["Contain Disclosures with Scoped Custom Response Rules"] or ""),
+            "Response examples must retain default-protection guidance and the documented scoped Log example",
         )
         counts = dict(db.execute("SELECT domain, COUNT(*) FROM BestPractices GROUP BY domain"))
         print(f"PASS integrity, taxonomy, sources, ratings, text limits, preserved IDs: {len(current_ids)} practices; {counts}")
