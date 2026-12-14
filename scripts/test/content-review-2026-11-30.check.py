@@ -92,7 +92,10 @@ class NovemberReviewTests(unittest.TestCase):
     def test_active_patch_order_is_synchronized_and_local_only(self):
         self.assertIn(PATCH, verifier.PATCHES)
         self.assertGreater(verifier.PATCHES.index(PATCH), verifier.PATCHES.index("data/phase5-products.sql"))
-        for filename in ("create_d1_schema.sh", "package.json", "vitest.config.mjs", "scripts/test/helpers/frontend-harness.mjs"):
+        # `npm run db:seed:local` delegates to create_d1_schema.sh, so the shell script is the npm seeding list.
+        scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
+        self.assertEqual("./create_d1_schema.sh --local --seed", scripts["db:seed:local"])
+        for filename in ("create_d1_schema.sh", "vitest.config.mjs", "scripts/test/helpers/frontend-harness.mjs"):
             text = (ROOT / filename).read_text()
             self.assertIn(PATCH, text)
             # Vitest also loads this file earlier as a standalone rerun-test binding.

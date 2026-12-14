@@ -4,7 +4,7 @@ import { frontendHarness, seedFrontend } from './helpers/frontend-harness.mjs';
 import { runSmoke } from '../release/smoke.mjs';
 
 test('release HTTP probes exercise the actual built Worker and refuse to certify local Access/cache', { timeout: 60_000 }, async () => {
-	const server = frontendHarness();
+	const server = await frontendHarness();
 	try {
 		await server.listen();
 		const { DB } = await server.getWorker().getEnv();

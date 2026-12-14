@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { once } from 'node:events';
 
-const server = frontendHarness();
+const server = await frontendHarness();
 let noScripts;
 try {
 	const { url } = await server.listen();

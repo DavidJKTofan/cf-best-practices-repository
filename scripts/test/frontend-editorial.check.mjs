@@ -29,7 +29,7 @@ before(
 		}).listen(0, '127.0.0.1');
 		await once(jwks, 'listening');
 		const issuer = `http://127.0.0.1:${jwks.address().port}`;
-		server = frontendHarness({ ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'editorial-built-aud' });
+		server = await frontendHarness({ ACCESS_TEAM_DOMAIN: issuer, ACCESS_AUD: 'editorial-built-aud' });
 		await server.listen();
 		({ DB: db } = await server.getWorker().getEnv());
 		await seedFrontend(db);

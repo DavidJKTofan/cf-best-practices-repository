@@ -2,19 +2,19 @@
 
 **Status: tooling/rehearsal verified; a separately owner-approved scoped production release has deployed.** The initial local Phase 6 review and [private-copy evidence](scalability-and-production-readiness.md) did not authorize rollout. The owner subsequently accepted outstanding independent-review/staging limits for the [2026-10-31 release](../rollout-2026-10-31.md): fresh private rehearsals, 0006–0007 and ordinary patches, corrected Workers Builds, Astro/v2 deployment and targeted anonymous HTTP/cache/browser checks passed. No staging resources, live grants, native publication or security-policy changes occurred. Independent review, exact-deployed-artifact recovery, staging, authenticated mutations/retries and purge propagation remain unverified. The [roadmap](../cloudflare-platform-roadmap.md) is the checkpoint. **Phase 6's complete live exit gate remains open; this scoped approval does not authorize later releases.**
 
-**Current application baseline — 2026-12-14:** production D1 and the public seed contain **129 recommendations (110 Security)** after the separately approved [December 14 content release](../rollout-2026-12-14.md), whose tooling-patched build serves at 100% as `32826a5d-3aa7-4571-9248-fd82d57205db` (post-deploy smoke 10/10; 0 high audit findings, five owner-accepted moderate). **Previous Worker — 2026-11-30 (rollback version):** [owner-approved security content/dependency release](../rollout-2026-11-30.md), deployed from then-uncommitted changes on `9024693` (later committed as `e49a3c2`, `v1.4`), served at 100% as `66ccc170-27d9-4d28-a066-2dcce724005f` through generated-config Wrangler/`--strict`; existing Builds is unchanged. At that release D1/public seed contained **122 recommendations (104 Security)** after fresh offline/local-D1/private-copy rehearsal. All seven migrations were already applied. **227 runtime + 43 frontend**, root/proof audits (clean at that release; new advisories on 2026-12-14 were remediated before the [December deployment](../rollout-2026-12-14.md#dependency-remediation)) and strict dry run passed; live smoke **10/10** plus 42 content/CSS requests pass. Practice 18's prior CSS 404 no longer reproduces on this path; historical causes/global/browser freshness are not proven. No new schema/binding/cache/security policy, grant/native publication or explicit purge. Earlier UI/browser evidence remains historical. Independent review, exact-artifact recovery, staging, authenticated/purge journeys and [operational acceptance](operational-acceptance.md) remain open; scoped deployment approval does not close them.
+**Current application baseline — 2026-12-14:** production D1 and the public seed contain **129 recommendations (110 Security)** after the separately approved [December 14 content release](../rollout-2026-12-14.md), whose tooling-patched build was deployed as `32826a5d-3aa7-4571-9248-fd82d57205db` (post-deploy smoke 10/10; 0 high audit findings, five owner-accepted moderate). **Serving Worker:** the [`cf` tooling release](cf-cli-migration.md) `00b5f113-da37-40a3-b262-9b72ef1dd5c3` (same bindings/assets, smoke 10/10); `32826a5d…` is its rollback version. **Earlier Worker — 2026-11-30:** [owner-approved security content/dependency release](../rollout-2026-11-30.md), deployed from then-uncommitted changes on `9024693` (later committed as `e49a3c2`, `v1.4`), served at 100% as `66ccc170-27d9-4d28-a066-2dcce724005f` through generated-config Wrangler/`--strict`; existing Builds is unchanged. At that release D1/public seed contained **122 recommendations (104 Security)** after fresh offline/local-D1/private-copy rehearsal. All seven migrations were already applied. **227 runtime + 43 frontend**, root/proof audits (clean at that release; new advisories on 2026-12-14 were remediated before the [December deployment](../rollout-2026-12-14.md#dependency-remediation)) and strict dry run passed; live smoke **10/10** plus 42 content/CSS requests pass. Practice 18's prior CSS 404 no longer reproduces on this path; historical causes/global/browser freshness are not proven. No new schema/binding/cache/security policy, grant/native publication or explicit purge. Earlier UI/browser evidence remains historical. Independent review, exact-artifact recovery, staging, authenticated/purge journeys and [operational acceptance](operational-acceptance.md) remain open; scoped deployment approval does not close them.
 
 ## Tools and boundaries
 
-| Command                                                              | Purpose                                                              | Does not establish                                              |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `npm run release:check`                                              | Credential-free synthetic rehearsal/config/HTTP-probe tests          | Production-copy provenance or live behavior                     |
-| `npm run release:rehearse -- …`                                      | Offline SQLite rehearsal of an approved full private export          | workerd/runtime, live Access/cache, or release approval         |
-| `CF_STAGING_CONFIG=/private/path/wrangler.json npm run build`        | Validate isolated configuration, build into `dist-staging/`          | Provisioning, deployment, or actual Access protection           |
-| `npm run release:staging:check -- dist-staging/server/wrangler.json` | Check generated targets, cache/assets and public artifacts           | Account state or policy coverage                                |
-| `npm run release:smoke -- --base https://approved.example.com`       | Anonymous, bounded GET/HEAD/OPTIONS on an explicitly approved target | Authenticated mutations/retries/purges or browser certification |
+| Command                                                                       | Purpose                                                                                              | Does not establish                                              |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `npm run release:check`                                                       | Credential-free synthetic rehearsal/config/HTTP-probe tests                                          | Production-copy provenance or live behavior                     |
+| `npm run release:rehearse -- …`                                               | Offline SQLite rehearsal of an approved full private export                                          | workerd/runtime, live Access/cache, or release approval         |
+| `CF_STAGING_CONFIG=/private/abs/staging.json npm run build -- --mode staging` | Validate private replacement identifiers, build staging-mode Build Output                            | Provisioning, deployment, or actual Access protection           |
+| `npm run release:staging:check`                                               | Check recorded mode, isolated targets, cache/assets and public artifacts in `.cloudflare/output/v1/` | Account state or policy coverage                                |
+| `npm run release:smoke -- --base https://approved.example.com`                | Anonymous, bounded GET/HEAD/OPTIONS on an explicitly approved target                                 | Authenticated mutations/retries/purges or browser certification |
 
-No new tool calls Cloudflare's management API, provisions resources, grants roles, deploys, sends HTTP writes, or refreshes `initial_data.sql`. Smoke reads still contact the supplied host and can incur normal request costs. CI runs synthetic checks and a built-Worker probe journey only, never the live CLI or a private export. Production source configuration, migrations, content/seed, legacy creation SQL/hash namespace and owner-approved security/crawler policies are unchanged. Normal builds still produce `dist/`; the staging switch is opt-in. Existing unofficial/AS IS/no-warranty/liability notices remain in the README.
+No new tool calls Cloudflare's management API, provisions resources, grants roles, deploys, sends HTTP writes, or refreshes `initial_data.sql`. Smoke reads still contact the supplied host and can incur normal request costs. CI runs synthetic checks and a built-Worker probe journey only, never the live CLI or a private export. Production source configuration, migrations, content/seed, legacy creation SQL/hash namespace and owner-approved security/crawler policies are unchanged. Normal `cf build` output is production-mode Build Output in `.cloudflare/output/v1/`; the staging mode is opt-in and replaces that directory, so rebuild production before production checks (prebuilt deploys refuse a mode mismatch). Existing unofficial/AS IS/no-warranty/liability notices remain in the README.
 
 ## 1. Review and scoped approval
 
@@ -36,9 +36,14 @@ Keep full exports, allocator captures, working databases and recovery records **
 After export/read approval, capture D1 and allocator state consistently using the explicitly reviewed target config. Reconcile/repeat captures if concurrent writes make them inconsistent. These are **operator examples, not blanket permission**; the later approved production-read/export rehearsal is recorded separately:
 
 ```bash
+# The Cloudflare CLI has no D1 export yet, so exports keep using Wrangler with an explicit reviewed target.
 npx wrangler d1 export DB --config /private/reviewed-target/wrangler.json --remote --output=/private/approved-copy/full.sql
 npx wrangler d1 execute DB --config /private/reviewed-target/wrangler.json --remote --command='SELECT name, seq FROM sqlite_sequence ORDER BY name'
+# Before an approved write: private Time Travel bookmark (cf takes the database ID; keep the output private).
+npx cf d1 time-travel get-bookmark <DATABASE_ID>
 ```
+
+`cf d1` commands are **remote by default** and take the database ID; Wrangler `d1 execute` defaults to local. Never rely on either default: pass `--remote`/`--local` explicitly. See [D1 data import/export](../../AGENTS.md#d1-data-importexport) for size limits, export blocking and SQL preparation.
 
 Save the allocator read privately as a JSON object mapping **every AUTOINCREMENT table** to its integer sequence, including zero for unused tables. Include deleted-ID high-water marks, not just `MAX(id)`, and the migration ledger's allocator if it uses AUTOINCREMENT. The runner rejects missing/extra names, invalid values and captures older than the export. It restores a higher captured floor when a dump omitted it. It cannot prove that an operator supplied a fresh, consistent, authorized capture.
 
@@ -64,23 +69,34 @@ Next import the approved export into **separate local workerd/D1** storage, expl
 
 Approve/provision staging separately. Do not upload a full private production backup to a public staging service. Use approved synthetic/public catalog data for externally reachable staging unless a separate data-handling/privacy review permits otherwise.
 
-Prepare a **private strict-JSON** Wrangler source config outside this checkout. Copy the source configuration's date/flags, scoped assets, named exports, observability and limiter settings; explicitly replace:
+Prepare a **private strict-JSON staging target** outside this checkout (absolute path, owner-only permissions). It may contain only replacement identifiers; every other Worker setting (compatibility date/flags, scoped assets, named exports and cache split, observability, limiter limits, typed entrypoint) is derived from the production settings in `cloudflare.worker.ts`, so it cannot drift or add hooks/resources:
 
-- Worker/database names with distinct `*-staging` names; D1 with an already provisioned distinct nonzero UUID, never omitted for auto-provisioning.
-- One exact staging custom domain; no production hostname/wildcard, workers.dev or preview URL.
-- Access audience with the distinct staging application's audience and a validated HTTPS team issuer. Same team is permitted; same application audience is not.
-- Limiter namespace with a distinct numeric namespace.
-- `main`, `assets.directory`, and `DB.migrations_dir` with absolute checkout paths to `src/astro-worker.ts`, `public`, and `migrations`. This source config is for **building**, never direct deployment.
-
-Retain server source maps, default-entrypoint cache disabled, `PublicReads` cache enabled and the exact scoped Worker-first list. No D1 `remote: true`, local-write bypass, environment fallback, extra service/resource or background trigger is accepted. The adapter keeps `remoteBindings: false`; sessions/images stay disabled. Do not put secrets or private grants in the config.
-
-```bash
-CF_STAGING_CONFIG=/private/approved-staging/wrangler.json npm run build
-npm run release:staging:check -- dist-staging/server/wrangler.json
-npx wrangler deploy --config dist-staging/server/wrangler.json --dry-run
+```json
+{
+	"name": "<worker>-staging",
+	"domain": "<staging hostname>",
+	"d1": { "name": "<database>-staging", "id": "<pre-provisioned staging D1 UUID>" },
+	"rateLimitNamespace": "<distinct numeric namespace>",
+	"accessTeamDomain": "https://<team>.cloudflareaccess.com",
+	"accessAud": "<distinct 64-hex staging Access audience>",
+	"accountId": "<optional 32-hex account ID>"
+}
 ```
 
-Source isolation is checked before the adapter uses it; `dist-staging/` cannot replace `dist/`. Generated checks validate real entry/client paths and scan public files/imports for source/maps/SQL/config/private markers. Dry run checks packaging/configuration, **not ownership, deployed traffic, Access or policy matches**. Use only an explicitly approved generated deployment config; never rely on implicit Wrangler deploy-config discovery after switching builds.
+- Worker/database names are distinct `*-staging` names; D1 is an already provisioned distinct nonzero UUID, never omitted for auto-provisioning.
+- One exact staging custom domain; no production hostname/wildcard/path, workers.dev or preview URL.
+- Access audience is the distinct staging application's audience with a validated HTTPS team issuer. Same team is permitted; same application audience is not.
+- Limiter namespace is a distinct numeric namespace. Any other key is rejected.
+
+`cloudflare.config.ts` validates the file (`stagingTarget()` in `scripts/release/staging.mjs`) before using it; `--mode staging` without `CF_STAGING_CONFIG` fails. No `dev.remote`, local-write opt-in, extra binding/service/resource or trigger is possible. The adapter keeps `remoteBindings: false`; sessions/images stay disabled. Do not put secrets or private grants in the file.
+
+```bash
+CF_STAGING_CONFIG=/private/approved-staging/staging.json npm run build -- --mode staging
+npm run release:staging:check
+npx cf deploy --prebuilt --mode staging --dry-run
+```
+
+The generated check reads `.cloudflare/output/v1/`, requires recorded mode `staging`, re-validates isolation against production and scans public assets for source/maps/SQL/config/private markers. A staging build replaces the production Build Output; `cf deploy --prebuilt --mode production` then refuses it by mode mismatch, so rebuild production before production checks. Dry run checks packaging/configuration and sends no API requests; it does **not** prove ownership, deployed traffic, Access or policy matches. Deploy only explicitly approved Build Output.
 
 With specific deployment/security approvals, protect dashboard paths, `/dashboard/api/*`, private previews and alternate/path variants using staging Access. Verify stable JWT identity, issuer/audience/signature/expiry and service identities at the Worker too. Valid login without a private grant stays denied. Keep an independent recovery path; never weaken JWT/zone/crawler policy to make tests pass.
 

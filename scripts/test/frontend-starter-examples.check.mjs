@@ -15,9 +15,11 @@ before(
 		const source = artifacts.find((a) => a.filename === 'summaries.ts').code;
 		const path = join(directory, 'summaries.ts');
 		await writeFile(path, source);
-		const program = ts.createProgram([path, resolve('worker-configuration.d.ts')], {
+		const program = ts.createProgram([path, resolve('.cloudflare/types/index.d.ts')], {
 			target: ts.ScriptTarget.ES2024,
-			module: ts.ModuleKind.ES2022,
+			// The generated cf types import cloudflare.config.ts, whose typed entrypoint uses an import attribute.
+			module: ts.ModuleKind.ESNext,
+			allowImportingTsExtensions: true,
 			moduleResolution: ts.ModuleResolutionKind.Bundler,
 			lib: ['lib.es2024.d.ts'],
 			types: [],

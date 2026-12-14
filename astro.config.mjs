@@ -1,16 +1,11 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
-import { stagingSource } from './scripts/release/staging.mjs';
 
-// Opt-in private staging config is validated before the adapter can use it.
-// Separate output prevents a staging build from replacing production artifacts.
-const staging = process.env.CF_STAGING_CONFIG ? await stagingSource(process.env.CF_STAGING_CONFIG) : undefined;
-if (staging && process.env.CLOUDFLARE_ENV) throw new Error('Do not combine CF_STAGING_CONFIG with implicit CLOUDFLARE_ENV selection');
-
+// The adapter (Cloudflare Vite plugin 2) reads Worker settings from cloudflare.config.ts; `cf build` writes Build
+// Output to .cloudflare/output/v1/. Staging is a `cf` mode (`--mode staging`), not a separate config path.
 export default defineConfig({
 	output: 'server',
-	outDir: staging ? './dist-staging' : './dist',
-	adapter: cloudflare({ imageService: 'passthrough', remoteBindings: false, ...(staging ? { configPath: staging } : {}) }),
+	adapter: cloudflare({ imageService: 'passthrough', remoteBindings: false }),
 	session: false,
 	trailingSlash: 'never',
 	build: { inlineStylesheets: 'never' },

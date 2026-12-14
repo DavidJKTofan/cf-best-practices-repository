@@ -51,8 +51,21 @@ test('rejects computed imports, external browser modules and unresolved local im
 	}
 });
 
-test('rejects server source, source maps, SQL, Wrangler config and secret files in public assets', () => {
-	for (const file of ['worker.ts', 'worker.js.map', 'seed.sql', 'wrangler.jsonc', '.env', '.dev.vars']) {
+test('rejects server source, source maps, SQL, cf/Wrangler config, Build Output and secret files in public assets', () => {
+	for (const file of [
+		'worker.ts',
+		'worker.js.map',
+		'seed.sql',
+		'wrangler.jsonc',
+		'wrangler.config.mjs',
+		'cloudflare.config.mjs',
+		'cloudflare.worker.js',
+		'.cloudflare/output/v1/config.json',
+		'worker.config.json',
+		'.env',
+		'.dev.vars',
+		'.dev.vars.staging',
+	]) {
 		assert.match(checkBoundaries({ [`public/${file}`]: '' }).join('\n'), /must not be published/);
 	}
 });

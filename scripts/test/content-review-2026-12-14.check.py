@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline editorial regression contracts; NOT a Cloudflare expression validator."""
 
+import json
 import importlib.util
 import re
 import sqlite3
@@ -89,7 +90,10 @@ class DecemberReviewTests(unittest.TestCase):
     def test_active_patch_order_is_synchronized_and_local_only(self):
         self.assertEqual(PATCH, verifier.PATCHES[-1])
         self.assertEqual("data/content-review-2026-11-30.sql", verifier.PATCHES[-2])
-        for filename in ("create_d1_schema.sh", "package.json", "vitest.config.mjs", "scripts/test/helpers/frontend-harness.mjs"):
+        # `npm run db:seed:local` delegates to create_d1_schema.sh, so the shell script is the npm seeding list.
+        scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
+        self.assertEqual("./create_d1_schema.sh --local --seed", scripts["db:seed:local"])
+        for filename in ("create_d1_schema.sh", "vitest.config.mjs", "scripts/test/helpers/frontend-harness.mjs"):
             text = (ROOT / filename).read_text()
             self.assertIn(PATCH, text)
             # Vitest also loads this file earlier as a standalone rerun-test binding.
