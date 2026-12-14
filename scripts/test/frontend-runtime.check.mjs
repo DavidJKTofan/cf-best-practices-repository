@@ -126,7 +126,7 @@ test('all three typed pilots have complete same-revision HTML, Markdown, JSON an
 
 test('all legacy links still render the unchanged v1 content, and practice 18 keeps separate match conditions', async () => {
 	const { data } = await (await server.fetch('/api/practices')).json();
-	assert.equal(data.length, 122);
+	assert.equal(data.length, 129);
 	for (const row of data) {
 		const { response, text } = await read(`/practices/${row.practice_id}`);
 		assert.equal(response.status, 200);

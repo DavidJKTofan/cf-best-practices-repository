@@ -72,7 +72,7 @@ it('populates two starter journeys and conjunctive read facets without adding na
 		['developer-platform', 2],
 	]);
 	const legacy = await (await call('/api/practices')).json();
-	expect(legacy.count).toBe(122);
+	expect(legacy.count).toBe(129);
 	for (const { id } of starters) expect(legacy.data.some((row) => row.practice_id === id)).toBe(false);
 });
 

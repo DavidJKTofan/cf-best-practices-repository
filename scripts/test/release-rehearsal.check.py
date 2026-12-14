@@ -137,7 +137,13 @@ class ReleaseRehearsalTests(unittest.TestCase):
             added = db.execute(
                 "SELECT practice_id FROM BestPractices WHERE practice_id > 900001 ORDER BY practice_id"
             ).fetchall()
-            self.assertEqual(3, len(added))
+            # Three historical November additions removed above, plus December additions
+            # until a refreshed production seed already contains them.
+            december = ("Measure Post-Quantum Client Key Agreement Before Requiring It",
+                        "Change Single Rules Without Replacing the Whole Ruleset")
+            seeded = sum(title in (ROOT / "initial_data.sql").read_text() for title in december)
+            self.assertIn(seeded, (0, 2), "December additions must be either all pending or all seeded")
+            self.assertEqual(3 + (7 if seeded == 0 else 0), len(added))
             db.execute("INSERT INTO CatalogEntries DEFAULT VALUES")
             with self.assertRaisesRegex(AssertionError, "unexpected catalog identity"):
                 release.verify_patch_identities(db, before)

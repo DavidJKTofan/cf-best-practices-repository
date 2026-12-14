@@ -4,7 +4,7 @@
 
 ## Production checkpoint — 2026-11-30
 
-**Serving release:** [security content and dependency update](rollout-2026-11-30.md), from **uncommitted local changes on `9024693`**, deployed at 100% as `66ccc170-27d9-4d28-a066-2dcce724005f`. The owner approved deployment and the subsequent Astro/Hono patch updates after an audit blocker. Deployment used the checked Astro artifact, generated `dist/server/wrangler.json` and Wrangler `--strict`; existing Workers Builds is unchanged.
+**Serving release:** [security content and dependency update](rollout-2026-11-30.md), from **then-uncommitted local changes on `9024693`**, deployed at 100% as `66ccc170-27d9-4d28-a066-2dcce724005f`. The owner later committed and pushed that change set as `e49a3c2` (`v1.4`); a read-only deployment list on 2026-12-14 shows no newer deployment. The owner approved deployment and the subsequent Astro/Hono patch updates after an audit blocker. Deployment used the checked Astro artifact, generated `dist/server/wrangler.json` and Wrangler `--strict`; existing Workers Builds is unchanged.
 
 Production D1 and the refreshed public seed contain **122 legacy/published recommendations (104 Security)**: ten corrections and three additions, IDs **121–123**. All seven migrations were already present; no migration write was needed. Fresh private-copy offline/local-D1 rehearsal, exact data/private-state comparisons and 140 local built-Worker requests passed before application/deployment.
 
@@ -20,7 +20,9 @@ This is a dated checkpoint, not a live status endpoint. Use the [release runbook
 
 ## Documentation map
 
-**Content review — 2026-11-30:** the [source review](../data/content-review-2026-11-30.md) and [release evidence](rollout-2026-11-30.md) cover BOLA scanning, private-storage SigV4 signing, authenticated dedicated-egress Logpush and ten corrections. Production, the public seed and ordinary patched local catalogs contain **122 practices (104 Security)**.
+**Content review — 2026-11-30:** the [source review](../data/content-review-2026-11-30.md) and [release evidence](rollout-2026-11-30.md) cover BOLA scanning, private-storage SigV4 signing, authenticated dedicated-egress Logpush and ten corrections. Production and the public seed contain **122 practices (104 Security)**.
+
+**Content review — 2026-12-14 (rehearsed, not applied):** the [source review](../data/content-review-2026-12-14.md) adds seven recommendations: client-side post-quantum key agreement measurement, same-zone Worker/Snippet subrequest validation, longer-window and complexity-based rate limiting, Volumetric Abuse Detection, cloudflared path normalization and rule-level Rulesets API changes. Ordinary patched local catalogs contain **129 practices (110 Security)**. An owner-approved fresh private-copy offline and workerd rehearsal passed (163 local built-Worker requests); it is **not applied to production**. Remaining release gates are listed in the review.
 
 | Topic                                           | Reference                                                                                                                                     |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -100,7 +102,7 @@ Keep the minimal reference UI, exact system font stacks in [AGENTS.md](../AGENTS
 
 Markdown reading links and every footer anchor use `target="_blank" rel="noopener noreferrer"` in HTML, without JavaScript. Preserve effective Markdown queries and same-tab ordinary navigation. Catalog enhancements debounce text by 350ms, apply selects immediately and preserve focus/history; native GET forms remain usable. Pagination bounds response size, not substring/count/deep-offset query cost.
 
-Content must cite current official sources and record prerequisites, product/phase/action availability, plan entitlements, maturity, limitations and rollback. Record fact-verification dates separately from editorial timestamps; do not invent taxonomy or freshness. Request-phase custom/rate-limiting Log requires Enterprise, while response custom-rule Log is all-plan; browser challenges are unsuitable for APIs. See the [November 30 review](../data/content-review-2026-11-30.md), [October 29 review](../data/content-review-2026-10-29.md) and [earlier review](../data/content-review-2026-10-15.md).
+Content must cite current official sources and record prerequisites, product/phase/action availability, plan entitlements, maturity, limitations and rollback. Record fact-verification dates separately from editorial timestamps; do not invent taxonomy or freshness. Request-phase custom/rate-limiting Log requires Enterprise, while response custom-rule Log is all-plan; browser challenges are unsuitable for APIs. See the [December 14 review](../data/content-review-2026-12-14.md), [November 30 review](../data/content-review-2026-11-30.md), [October 29 review](../data/content-review-2026-10-29.md) and [earlier review](../data/content-review-2026-10-15.md).
 
 Public indexing and AI answer retrieval are intentional: `search=yes, ai-input=yes, ai-train=no`. Preserve the published crawler restrictions, dashboard/infrastructure exclusions and owner-approved security controls. Inspect and obtain approval before policy changes; a dry run does not prove real traffic matches. Public JSON, dashboard and 404 responses remain `noindex`, not the whole site.
 

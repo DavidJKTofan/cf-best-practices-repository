@@ -31,7 +31,8 @@ def database(review=True):
         for path in sorted((ROOT / "migrations").glob("*.sql")):
             db.executescript(path.read_text())
         db.executescript((ROOT / "initial_data.sql").read_text())
-        for name in verifier.PATCHES:
+        # Stop at this review: later dated patches have their own contracts and counts.
+        for name in verifier.PATCHES[:verifier.PATCHES.index(PATCH) + 1]:
             if name != PATCH or review:
                 db.executescript((ROOT / name).read_text())
         if not review:
@@ -88,7 +89,8 @@ class NovemberReviewTests(unittest.TestCase):
                 ).fetchone()))
 
     def test_active_patch_order_is_synchronized_and_local_only(self):
-        self.assertEqual(PATCH, verifier.PATCHES[-1])
+        self.assertIn(PATCH, verifier.PATCHES)
+        self.assertGreater(verifier.PATCHES.index(PATCH), verifier.PATCHES.index("data/phase5-products.sql"))
         for filename in ("create_d1_schema.sh", "package.json", "vitest.config.mjs", "scripts/test/helpers/frontend-harness.mjs"):
             text = (ROOT / filename).read_text()
             self.assertIn(PATCH, text)

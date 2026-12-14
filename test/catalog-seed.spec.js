@@ -24,10 +24,10 @@ it('serves and validates every real public seed/patch body through the same v2 d
 		path = page.links.next;
 		if (!path) expect(seen.size).toBe(page.total);
 	}
-	expect(seen.size).toBe(122);
+	expect(seen.size).toBe(129);
 });
 
-it('reapplies the November security review in D1 without changing content, timestamps or allocators', async () => {
+it('reapplies the December content review in D1 without changing content, timestamps or allocators', async () => {
 	const rows = () => env.DB.prepare('SELECT * FROM BestPractices ORDER BY practice_id').all();
 	// A fixed old timestamp detects accidental writes even if tests run in the same second.
 	await env.DB.prepare("UPDATE BestPractices SET updated_at = '2001-01-01 00:00:00'").run();

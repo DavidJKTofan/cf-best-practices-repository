@@ -13,6 +13,7 @@ PATCHES = (
     "data/catalog-taxonomy.sql",
     "data/phase5-products.sql",
     "data/content-review-2026-11-30.sql",
+    "data/content-review-2026-12-14.sql",
 )
 TEXT_LIMITS = {
     "title": 500,

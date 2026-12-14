@@ -6,7 +6,7 @@
 
 Fact verification date: **2026-11-30**. All 15 supplied public links were reviewed alongside current product, field and function references, using Cloudflare Documentation MCP and direct public documentation. Initial anonymous research returned 119 practices, matching the then-current snapshot for the related entries. That research was not a private-copy inspection or a review of every unrelated recommendation; the later approved release separately captured and rehearsed a fresh full private export.
 
-`initial_data.sql` is now the sanitized, remotely verified **122-practice public snapshot**. The patch remains **last** in offline checks, local seeding, runtime tests and disposable frontend fixtures; deployment still never automatically seeds production. A public-only dated regression fixture reconstructs the changed pre-review fields for first-application tests. Fact verification here does not redefine legacy `updated_at`, populate native verification fields or imply account-specific entitlement/testing.
+`initial_data.sql` is now the sanitized, remotely verified **122-practice public snapshot**. The patch stayed **last** in offline checks, local seeding, runtime tests and disposable frontend fixtures until the [December 14 review](content-review-2026-12-14.md) was appended after it; deployment still never automatically seeds production. A public-only dated regression fixture reconstructs the changed pre-review fields for first-application tests. Fact verification here does not redefine legacy `updated_at`, populate native verification fields or imply account-specific entitlement/testing.
 
 ## Coverage and decisions
 

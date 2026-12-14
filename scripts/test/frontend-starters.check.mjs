@@ -101,7 +101,7 @@ test('starter discovery/export parity includes all published local snapshots but
 		assert.ok(!text.includes('/practices/800001'));
 	}
 	const legacy = await (await server.fetch('/api/practices')).json();
-	assert.equal(legacy.count, 122);
+	assert.equal(legacy.count, 129);
 	assert.ok(legacy.data.every((entry) => entry.practice_id < 810001));
 	const negotiated = await read('/practices/810002', { headers: { Accept: 'text/markdown' } });
 	assert.match(negotiated.response.headers.get('Content-Type'), /text\/markdown/);

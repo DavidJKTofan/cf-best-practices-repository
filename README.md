@@ -16,7 +16,7 @@ Markdown reading links and all footer links open safely in new tabs. Ordinary na
 
 ## Local development
 
-Requires **Node 22.23.4+**; offline content/release checks also use **Python 3**.
+Requires **Node 22.23.4+**; offline content/release checks also use **Python 3**. On macOS, the system Python 3.9 (SQLite 3.51) fails seven synthetic release-tool cases even on a clean checkout; they pass with a current Homebrew Python (3.14, SQLite 3.54).
 
 ```bash
 npm ci
@@ -27,7 +27,7 @@ npm run dev
 
 Seed only an empty local database. Local development must not use a remote D1 binding. For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
 
-The [November 30 security review](data/content-review-2026-11-30.md) is live: production and the refreshed public seed contain **122 practices (104 Security)**. See the [release evidence](docs/rollout-2026-11-30.md).
+The [November 30 security review](data/content-review-2026-11-30.md) is live: production and the refreshed public seed contain **122 practices (104 Security)**. See the [release evidence](docs/rollout-2026-11-30.md). The [December 14 review](data/content-review-2026-12-14.md) adds seven recommendations (129 practices, 110 Security). It has passed a private production-copy rehearsal but is **not applied to production** yet.
 
 ## Checks
 
