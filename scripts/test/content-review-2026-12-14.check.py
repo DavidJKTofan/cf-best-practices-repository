@@ -54,7 +54,7 @@ class DecemberReviewTests(unittest.TestCase):
     def test_additions_only_scope_and_distinct_clock_idempotency(self):
         with database(review=False) as db:
             before = {row["practice_id"]: tuple(row) for row in db.execute("SELECT * FROM BestPractices")}
-            self.assertEqual(122, len(before))
+            security_before = db.execute("SELECT COUNT(*) FROM BestPractices WHERE domain = 'Security'").fetchone()[0]
             db.execute("INSERT INTO PracticeCreations VALUES ('PRIVATE_KEY', 'PRIVATE_HASH', 18, '2026-01-01')")
             private = tuple(db.execute("SELECT * FROM PracticeCreations").fetchone())
             verifier.apply_twice(db, (ROOT / PATCH).read_text(), PATCH)
@@ -62,15 +62,15 @@ class DecemberReviewTests(unittest.TestCase):
             verifier.verify_catalog(db, public_seed=False)
             after = {row["practice_id"]: tuple(row) for row in db.execute("SELECT * FROM BestPractices")}
             self.assertEqual(before, {id_: after[id_] for id_ in before}, "Existing rows must not change")
-            self.assertEqual(129, len(after))
+            self.assertEqual(len(before) + len(ADDITIONS), len(after))
             self.assertEqual(ADDITIONS, {row["title"] for row in db.execute("SELECT * FROM BestPractices")
                                          if row["practice_id"] not in before})
             self.assertEqual(private, tuple(db.execute("SELECT * FROM PracticeCreations").fetchone()))
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM CatalogRevisions").fetchone()[0])
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM EditorialRoles").fetchone()[0])
-            self.assertEqual(129, db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
+            self.assertEqual(len(after), db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
             domains = dict(db.execute("SELECT domain, COUNT(*) FROM BestPractices GROUP BY domain"))
-            self.assertEqual(110, domains["Security"])
+            self.assertEqual(security_before + 6, domains["Security"])
             self.assertEqual("General", practice(db, RULESETS)["domain"])
 
     def test_new_legacy_ids_respect_native_deleted_id_allocator_floor(self):

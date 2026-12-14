@@ -27,7 +27,7 @@ npm run dev
 
 Seed only an empty local database. Local development must not use a remote D1 binding. For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
 
-The [November 30 security review](data/content-review-2026-11-30.md) is live: production and the refreshed public seed contain **122 practices (104 Security)**. See the [release evidence](docs/rollout-2026-11-30.md). The [December 14 review](data/content-review-2026-12-14.md) adds seven recommendations (129 practices, 110 Security). It has passed a private production-copy rehearsal but is **not applied to production** yet.
+The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. See the [release evidence](docs/rollout-2026-12-14.md); the serving Worker is still the [November 30 release](docs/rollout-2026-11-30.md).
 
 ## Checks
 
@@ -43,7 +43,7 @@ npm run frontend:test
 npm run deploy:check  # dry run only; uses the generated Astro configuration
 ```
 
-Deployment and remote data changes require explicit approval; follow the [release runbook](docs/phase6/rehearsal-and-rollout.md). Current verification limits are recorded in [docs/README.md](docs/README.md#production-checkpoint--2026-11-30).
+Deployment and remote data changes require explicit approval; follow the [release runbook](docs/phase6/rehearsal-and-rollout.md). Current verification limits are recorded in [docs/README.md](docs/README.md#production-checkpoint--2026-12-14).
 
 ## Contributing
 

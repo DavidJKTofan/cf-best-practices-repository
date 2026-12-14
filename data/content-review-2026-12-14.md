@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Prepared locally and rehearsed on a fresh private production copy; not applied to production.** The [re-runnable SQL patch](content-review-2026-12-14.sql) adds **seven recommendations** (six Security, one General) and changes **no existing row**. Applied after the current 122-practice snapshot, local catalogs contain **129 practices (110 Security)**. On the rehearsed copy the database allocated IDs **124–130**; production allocates them at write time, so they are expected but not promised if production changes first. No schema, application handler, security policy, role grant, seed refresh or native publication changes.
+**Applied to production D1 on 2026-12-14 after owner approval** (see the [release record](../docs/rollout-2026-12-14.md)); rehearsed first on a fresh private production copy. The [re-runnable SQL patch](content-review-2026-12-14.sql) adds **seven recommendations** (six Security, one General) and changes **no existing row**. Applied after the current 122-practice snapshot, local catalogs contain **129 practices (110 Security)**. Production allocated IDs **124–130**, matching the rehearsal; production and the refreshed seed contain **129 practices (110 Security)**. No schema, application handler, security policy, role grant, seed refresh or native publication changes.
 
 Fact verification date: **2026-12-14**. Candidates came from two practitioner articles ([L7 performance recommendations](https://davidtofan.com/articles/cloudflare-l7-performance-recommendations/) and [defending against agentic AI attacks](https://davidtofan.com/articles/defending-against-agentic-ai-attacks-cloudflare/)) and the [December 11 TLS key exchange changelog](https://developers.cloudflare.com/changelog/post/2026-12-11-tls-client-key-exchange-group/). The articles are discovery input only: every row cites and was checked against current Cloudflare documentation via the Cloudflare Documentation MCP and direct public pages. Candidates already covered by existing rows were not duplicated.
 
@@ -70,14 +70,14 @@ The owner approved a fresh private export and rehearsal. **No production write, 
 - **Pre-existing replay quirk (not caused by this patch):** replaying the _full_ ordinary patch list on the production copy bumps `updated_at` on practices **3 and 103** with unchanged content, because the October 29 patch rewrites fields that the November 30 patch then restores. Production applies only the new patch, so this does not affect the release; it does mean freshly seeded local catalogs carry different timestamps for those two rows than production.
 - `wrangler dev` does not emulate Access or Workers Cache, so local dashboard responses and cache status are not production evidence.
 
-## Remaining release gates
+## Release gates
 
-Follow the [release runbook](../docs/phase6/rehearsal-and-rollout.md); each item is a separate approval.
+Followed the [release runbook](../docs/phase6/rehearsal-and-rollout.md); each step had its own approval. Details are in the [release record](../docs/rollout-2026-12-14.md).
 
 1. **Done:** fresh private export, consistent allocator capture, offline and workerd rehearsal (above).
-2. Owner review of this diff and exact data scope (seven additions, no corrections), then explicit approval to write to production.
-3. Immediately before the write: take a fresh private Time Travel bookmark, re-read allocators and re-export; confirm they still match the rehearsed inputs (otherwise rehearse again).
-4. Apply **only** `data/content-review-2026-12-14.sql`, **once**, to production D1; never blindly retry. Verify with a post-write full export: exactly seven additions, all existing rows/identities/private tables unchanged, clean integrity and nondecreasing allocators.
-5. **Cache freshness decision:** direct SQL bypasses the purge RPC. Either redeploy the unchanged, already-checked artifact so versioned Workers Cache serves fresh content (a deployment needs its own approval and a fresh dependency audit), or accept up to one hour of freshness plus 24 hours of stale-while-revalidate on cached lists and discovery files.
-6. Live verification: unchanged release smoke on the production host plus targeted reads of all seven new pages and the 129-row v1 API.
-7. Refresh `initial_data.sql` with the allowlisted exporter **after** verification, then update count assertions and documentation that still describe 122 production rows.
+2. **Done:** owner reviewed the rehearsal and explicitly approved the production write.
+3. **Done:** fresh private Time Travel bookmark; pre-write allocators and re-export byte-identical to the rehearsed inputs.
+4. **Done:** applied only this patch, once (14 changes, no retry). Post-write export: exactly seven additions (124–130), everything else unchanged, clean integrity, allocators 123 → 130.
+5. **Open (owner decision):** no redeploy or purge was performed, so cached lists and discovery files refresh through the one-hour freshness plus 24-hour stale-while-revalidate window. Redeploying the unchanged artifact for immediate freshness needs separate approval and a fresh dependency audit.
+6. **Partly done:** targeted live reads pass (seven new pages, 129-row v1 API, facets, sitemap, `llms.txt`, catalog). The release smoke CLI was not run.
+7. **Done:** `initial_data.sql` refreshed from the verified export (seven-row diff); count assertions and documentation updated.

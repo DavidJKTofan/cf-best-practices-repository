@@ -68,12 +68,13 @@ class NovemberReviewTests(unittest.TestCase):
             verifier.verify_catalog(db, public_seed=False)
             after = {row["practice_id"]: tuple(row) for row in db.execute("SELECT * FROM BestPractices")}
             self.assertEqual(CORRECTED, {id_ for id_ in before if before[id_] != after[id_]})
-            self.assertEqual(122, len(after))
+            # Relative: later reviews already present in a refreshed seed remain unchanged.
+            self.assertEqual(len(before) + len(ADDITIONS), len(after))
             self.assertEqual(ADDITIONS, {row["title"] for row in db.execute("SELECT * FROM BestPractices") if row["practice_id"] not in before})
             self.assertEqual(private, tuple(db.execute("SELECT * FROM PracticeCreations").fetchone()))
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM CatalogRevisions").fetchone()[0])
             self.assertEqual(0, db.execute("SELECT COUNT(*) FROM EditorialRoles").fetchone()[0])
-            self.assertEqual(122, db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
+            self.assertEqual(len(after), db.execute("SELECT COUNT(*) FROM PublishedCatalog").fetchone()[0])
 
     def test_new_legacy_ids_respect_native_deleted_id_allocator_floor(self):
         with database(review=False) as db:
