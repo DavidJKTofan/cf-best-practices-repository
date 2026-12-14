@@ -78,6 +78,6 @@ Followed the [release runbook](../docs/phase6/rehearsal-and-rollout.md); each st
 2. **Done:** owner reviewed the rehearsal and explicitly approved the production write.
 3. **Done:** fresh private Time Travel bookmark; pre-write allocators and re-export byte-identical to the rehearsed inputs.
 4. **Done:** applied only this patch, once (14 changes, no retry). Post-write export: exactly seven additions (124–130), everything else unchanged, clean integrity, allocators 123 → 130.
-5. **Open (owner decision):** no redeploy or purge was performed, so cached lists and discovery files refresh through the one-hour freshness plus 24-hour stale-while-revalidate window. Redeploying the unchanged artifact for immediate freshness needs separate approval and a fresh dependency audit.
-6. **Partly done:** targeted live reads pass (seven new pages, 129-row v1 API, facets, sitemap, `llms.txt`, catalog). The release smoke CLI was not run.
+5. **Done:** the owner approved a non-breaking tooling fix (high audit findings cleared; five moderate `css-what` findings accepted) and a deployment; the checked build serves at 100% as `32826a5d-3aa7-4571-9248-fd82d57205db`. No explicit purge.
+6. **Done:** targeted live reads after the write and after deployment, plus release smoke (**10/10** after deployment; the pre-deploy run passed 10/10 on rerun after one unexplained `anonymous-private-route-denial` failure).
 7. **Done:** `initial_data.sql` refreshed from the verified export (seven-row diff); count assertions and documentation updated.

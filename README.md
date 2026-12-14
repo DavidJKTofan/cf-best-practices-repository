@@ -27,7 +27,7 @@ npm run dev
 
 Seed only an empty local database. Local development must not use a remote D1 binding. For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
 
-The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. See the [release evidence](docs/rollout-2026-12-14.md); the serving Worker is still the [November 30 release](docs/rollout-2026-11-30.md).
+The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. The same release deployed a tooling-patched build as `32826a5d-3aa7-4571-9248-fd82d57205db`; see the [release evidence](docs/rollout-2026-12-14.md).
 
 ## Checks
 
