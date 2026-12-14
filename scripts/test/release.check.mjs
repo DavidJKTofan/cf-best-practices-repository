@@ -1,34 +1,52 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, readFile, writeFile, symlink, realpath, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, symlink, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { validateStaging, productionConfig, stagingSource, checkGenerated, ROOT, SOURCE_KEYS } from '../release/staging.mjs';
+import wrangler from 'wrangler';
+import {
+	validateStaging,
+	validateTarget,
+	productionConfig,
+	stagingTarget,
+	checkGenerated,
+	ROOT,
+	TARGET_KEYS,
+} from '../release/staging.mjs';
+import { PRODUCTION, workerSettings } from '../../cloudflare.worker.ts';
 import { runSmoke } from '../release/smoke.mjs';
 import { filterFixture } from './helpers/release-filter-fixture.mjs';
 
 const production = productionConfig();
-function staging() {
-	const config = structuredClone(production);
-	config.name += '-staging';
-	config.routes = [{ pattern: 'staging.example.com', custom_domain: true }];
-	config.d1_databases = [
-		{
-			binding: 'DB',
-			database_id: '00000000-0000-4000-8000-000000000001',
-			database_name: 'fixture-staging',
-			migrations_dir: resolve(ROOT, 'migrations'),
-		},
-	];
-	config.vars = { ACCESS_TEAM_DOMAIN: 'https://fixture.cloudflareaccess.com', ACCESS_AUD: 'a'.repeat(64) };
-	config.ratelimits[0].namespace_id = '999999';
-	config.main = resolve(ROOT, 'src/astro-worker.ts');
-	config.assets.directory = resolve(ROOT, 'public');
-	return config;
+function target() {
+	return {
+		name: `${PRODUCTION.name}-staging`,
+		domain: 'staging.example.com',
+		d1: { name: 'fixture-staging', id: '00000000-0000-4000-8000-000000000001' },
+		rateLimitNamespace: '999999',
+		accessTeamDomain: 'https://fixture.cloudflareaccess.com',
+		accessAud: 'a'.repeat(64),
+	};
 }
+const staging = () => JSON.parse(JSON.stringify(workerSettings(target())));
+
+test('the Wrangler D1-operations file stays limited to the DB binding and matches cloudflare.config.ts', () => {
+	const config = wrangler.unstable_readConfig({ config: resolve(ROOT, 'wrangler.jsonc') });
+	assert.equal(config.name, PRODUCTION.name);
+	assert.equal(config.main, undefined, 'wrangler.jsonc must not define a deployable Worker');
+	assert.equal(config.compatibility_date, production.compatibilityDate);
+	assert.deepEqual(
+		config.d1_databases.map(({ binding, database_name, database_id, remote }) => ({ binding, database_name, database_id, remote })),
+		[{ binding: 'DB', database_name: PRODUCTION.d1.name, database_id: PRODUCTION.d1.id, remote: undefined }],
+	);
+	for (const key of ['routes', 'vars', 'ratelimits', 'kv_namespaces', 'r2_buckets', 'services'])
+		assert.ok(!config[key]?.length && !Object.keys(config[key] ?? {}).length, key);
+	assert.equal(config.assets, undefined);
+});
 
 test('isolated staging is explicit, preserves scoped assets/cache, and never proves live Access', () => {
+	assert.equal(validateTarget(target()).name, `${PRODUCTION.name}-staging`);
 	assert.deepEqual(validateStaging(staging(), production), {
 		scope: 'offline-config-only',
 		accessPolicyVerified: false,
@@ -36,32 +54,54 @@ test('isolated staging is explicit, preserves scoped assets/cache, and never pro
 	});
 });
 
-test('staging rejects production targets, missing/automatic resources and security/cache drift', () => {
+test('staging targets reject production identifiers, malformed values and unreviewed settings', () => {
+	for (const mutate of [
+		(t) => (t.name = PRODUCTION.name),
+		(t) => (t.name = 'no-suffix'),
+		(t) => (t.domain = PRODUCTION.domain.toUpperCase()),
+		(t) => (t.domain = '*.example.com/*'),
+		(t) => (t.d1.id = PRODUCTION.d1.id.toUpperCase()),
+		(t) => (t.d1.id = '00000000-0000-0000-0000-000000000000'),
+		(t) => delete t.d1.id,
+		(t) => (t.d1.name = PRODUCTION.d1.name),
+		(t) => (t.d1.dev = { remote: true }),
+		(t) => (t.rateLimitNamespace = '0' + PRODUCTION.rateLimitNamespace),
+		(t) => (t.accessAud = PRODUCTION.accessAud),
+		(t) => (t.accessTeamDomain = 'https://fixture.cloudflareaccess.com@evil.example'),
+		(t) => (t.accountId = 'not-an-account'),
+		(t) => (t.build = { command: 'unreviewed-hook' }),
+		(t) => (t.vars = { ALLOW_LOCAL_WRITES: 'true' }),
+	]) {
+		const config = target();
+		mutate(config);
+		assert.throws(() => validateTarget(config));
+	}
+	assert.deepEqual([...TARGET_KEYS].sort(), ['accessAud', 'accessTeamDomain', 'accountId', 'd1', 'domain', 'name', 'rateLimitNamespace']);
+});
+
+test('resolved staging Workers reject production targets, extra resources and security/cache drift', () => {
 	for (const mutate of [
 		(c) => (c.name = production.name),
-		(c) => (c.routes = production.routes),
-		(c) => (c.routes[0].pattern = production.routes[0].pattern.toUpperCase()),
-		(c) => (c.routes[0].pattern = '*.example.com/*'),
-		(c) => (c.d1_databases[0].database_id = production.d1_databases[0].database_id),
-		(c) => (c.d1_databases[0].database_id = production.d1_databases[0].database_id.toUpperCase()),
-		(c) => delete c.d1_databases[0].database_id,
-		(c) => (c.d1_databases[0].database_id = '00000000-0000-0000-0000-000000000000'),
-		(c) => (c.d1_databases[0].remote = true),
-		(c) => (c.d1_databases[0].preview_database_id = production.d1_databases[0].database_id),
-		(c) => (c.vars.ACCESS_AUD = production.vars.ACCESS_AUD),
-		(c) => (c.vars.ALLOW_LOCAL_WRITES = 'true'),
-		(c) => (c.vars.ACCESS_TEAM_DOMAIN = 'https://fixture.cloudflareaccess.com@evil.example'),
-		(c) => (c.workers_dev = true),
-		(c) => (c.preview_urls = true),
+		(c) => (c.domains = production.domains),
+		(c) => (c.domains = ['staging.example.com', 'other.example.com']),
+		(c) => (c.env.DB.id = production.env.DB.id),
+		(c) => (c.env.DB.dev = { remote: true }),
+		(c) => (c.env.ACCESS_AUD.value = production.env.ACCESS_AUD.value),
+		(c) => (c.env.ALLOW_LOCAL_WRITES = { type: 'text', value: 'true' }),
+		(c) => (c.env.SESSION = { type: 'kv' }),
+		(c) => (c.env.OTHER = { type: 'worker', worker: production.name }),
+		(c) => (c.workersDev = true),
+		(c) => (c.previewUrls = true),
 		(c) => (c.exports.default.cache.enabled = true),
 		(c) => (c.cache = { enabled: true }),
-		(c) => (c.assets.run_worker_first = true),
-		(c) => c.assets.run_worker_first.pop(),
-		(c) => (c.ratelimits[0].namespace_id = production.ratelimits[0].namespace_id),
-		(c) => (c.ratelimits[0].namespace_id = '0' + production.ratelimits[0].namespace_id),
-		(c) => (c.kv_namespaces = [{ binding: 'SESSION' }]),
-		(c) => (c.services = [{ binding: 'OTHER', service: production.name }]),
-		(c) => (c.env = { production: {} }),
+		(c) => (c.assets.runWorkerFirst = true),
+		(c) => c.assets.runWorkerFirst.pop(),
+		(c) => (c.env.MY_RATE_LIMITER.namespace = production.env.MY_RATE_LIMITER.namespace),
+		(c) => (c.env.MY_RATE_LIMITER.simple.limit = 1),
+		(c) => (c.compatibilityDate = '2026-01-01'),
+		(c) => (c.observability.enabled = false),
+		(c) => (c.triggers = [{ type: 'scheduled', schedule: '* * * * *' }]),
+		(c) => (c.tailConsumers = [{ service: 'tail' }]),
 	]) {
 		const config = staging();
 		mutate(config);
@@ -69,41 +109,51 @@ test('staging rejects production targets, missing/automatic resources and securi
 	}
 });
 
-test('opt-in staging source must be private, complete and use absolute real app paths', async () => {
+test('opt-in staging target must be private, absolute and complete', async () => {
 	const directory = await mkdtemp(join(tmpdir(), 'phase6-staging-config-'));
-	const source = join(directory, 'wrangler.json');
-	const config = Object.fromEntries(Object.entries(staging()).filter(([key]) => SOURCE_KEYS.has(key)));
-	await writeFile(source, JSON.stringify(config), { mode: 0o600 });
-	assert.equal(await stagingSource(source), await realpath(source));
+	const source = join(directory, 'staging.json');
+	await writeFile(source, JSON.stringify(target()), { mode: 0o600 });
+	assert.equal((await stagingTarget(source)).d1.name, 'fixture-staging');
 	assert.ok((await readFile(source, 'utf8')).includes('fixture-staging'));
-	await assert.rejects(stagingSource('wrangler.jsonc'));
-	await assert.rejects(stagingSource(resolve(ROOT, 'wrangler.jsonc')));
-	const alias = join(directory, 'in-repo.json');
-	await symlink(resolve(ROOT, 'wrangler.jsonc'), alias);
-	await assert.rejects(stagingSource(alias));
-	config.main = './src/astro-worker.ts';
-	await writeFile(source, JSON.stringify(config));
-	await assert.rejects(stagingSource(source));
-	config.main = resolve(ROOT, 'src/astro-worker.ts');
-	config.build = { command: 'unreviewed-hook' };
-	await writeFile(source, JSON.stringify(config));
-	await assert.rejects(stagingSource(source));
+	await assert.rejects(stagingTarget(undefined));
+	await assert.rejects(stagingTarget('staging.json'));
+	const inRepo = join(ROOT, '.cloudflare', 'staging-fixture.json');
+	await mkdir(dirname(inRepo), { recursive: true });
+	await writeFile(inRepo, JSON.stringify(target()));
+	try {
+		await assert.rejects(stagingTarget(inRepo));
+		const alias = join(directory, 'in-repo.json');
+		await symlink(inRepo, alias);
+		await assert.rejects(stagingTarget(alias));
+	} finally {
+		await rm(inRepo, { force: true });
+	}
+	await writeFile(source, JSON.stringify({ ...target(), build: { command: 'unreviewed-hook' } }));
+	await assert.rejects(stagingTarget(source));
 });
 
-test('generated staging check requires built paths and refuses public server maps/config', async () => {
-	const directory = await mkdtemp(join(tmpdir(), 'phase6-staging-artifacts-'));
-	await mkdir(join(directory, 'server'));
-	await mkdir(join(directory, 'client'));
-	const source = join(directory, 'server/wrangler.json');
-	const config = staging();
-	config.main = 'entry.mjs';
-	config.assets.directory = '../client';
-	await writeFile(source, JSON.stringify(config));
-	await writeFile(join(directory, 'server/entry.mjs'), 'export default {}');
-	await writeFile(join(directory, 'client/style.css'), 'body { color: black }');
-	assert.equal((await checkGenerated(source)).remoteEffects, 'none');
-	await writeFile(join(directory, 'client/server.map'), '{}');
-	await assert.rejects(checkGenerated(source));
+async function buildOutputFixture(mode, worker) {
+	const output = await mkdtemp(join(tmpdir(), 'phase6-staging-output-'));
+	const directory = join(output, 'workers/default');
+	await mkdir(join(directory, 'bundle'), { recursive: true });
+	await mkdir(join(directory, 'assets'));
+	await writeFile(join(output, 'config.json'), JSON.stringify({ buildContext: { isPreview: false, mode } }));
+	await writeFile(
+		join(directory, 'worker.config.json'),
+		JSON.stringify({ ...worker, manifest: { type: 'partial', mainModule: 'entry.mjs', modules: {} } }),
+	);
+	await writeFile(join(directory, 'bundle/entry.mjs'), 'export default {}');
+	await writeFile(join(directory, 'assets/style.css'), 'body { color: black }');
+	return output;
+}
+
+test('generated staging check requires staging-mode Build Output and refuses public server maps/config', async () => {
+	const output = await buildOutputFixture('staging', staging());
+	assert.equal((await checkGenerated(output)).remoteEffects, 'none');
+	await writeFile(join(output, 'workers/default/assets/server.map'), '{}');
+	await assert.rejects(checkGenerated(output));
+	await assert.rejects(checkGenerated(await buildOutputFixture('production', staging())), /mode/);
+	await assert.rejects(checkGenerated(await buildOutputFixture('staging', production)));
 	await assert.rejects(checkGenerated(resolve(ROOT, 'wrangler.jsonc')));
 });
 

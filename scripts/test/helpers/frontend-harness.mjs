@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import wrangler from 'wrangler';
+import { readBuildOutput, toWranglerConfig } from '../../release/build-output.mjs';
 
 export const PILOT_IDS = [800001, 800002, 800003]; // Ephemeral test identities, never production reservations.
 export const pilots = JSON.parse(await readFile(new URL('../../../test/fixtures/pilots.json', import.meta.url), 'utf8'));
@@ -83,6 +84,7 @@ export async function seedFrontend(db, { starterCollection = false } = {}) {
 		.run();
 }
 
-export function frontendHarness(vars = {}) {
-	return wrangler.createTestHarness({ workers: [{ configPath: './dist/server/wrangler.json', vars }] });
+// Runs the actual `cf build` Build Output (build first). createTestHarness() needs a Wrangler-shaped config.
+export async function frontendHarness(vars = {}) {
+	return wrangler.createTestHarness({ workers: [{ config: toWranglerConfig(await readBuildOutput(), { vars }) }] });
 }

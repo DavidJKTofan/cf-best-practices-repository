@@ -16,9 +16,11 @@ before(
 		const path = join(directory, 'repository.ts');
 		await writeFile(path, source);
 		// Typecheck the actual displayed example against the project's generated platform types.
-		const program = ts.createProgram([path, resolve('worker-configuration.d.ts')], {
+		const program = ts.createProgram([path, resolve('.cloudflare/types/index.d.ts')], {
 			target: ts.ScriptTarget.ES2024,
-			module: ts.ModuleKind.ES2022,
+			// The generated cf types import cloudflare.config.ts, whose typed entrypoint uses an import attribute.
+			module: ts.ModuleKind.ESNext,
+			allowImportingTsExtensions: true,
 			moduleResolution: ts.ModuleResolutionKind.Bundler,
 			lib: ['lib.es2024.d.ts'],
 			types: [],

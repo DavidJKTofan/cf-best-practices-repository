@@ -20,7 +20,9 @@ export async function checkPublicArtifacts(directory) {
 	for (const path of publicFiles) {
 		const name = relative(resolve(directory), path);
 		assert.ok(
-			!/\.(?:map|ts|sql|astro)$|wrangler|worker-configuration|\.dev\.vars|pilots\.json/.test(name),
+			!/\.(?:map|ts|sql|astro)$|wrangler|worker-configuration|cloudflare\.(?:config|worker)|\.cloudflare|worker\.config\.json|\.dev\.vars|pilots\.json/.test(
+				name,
+			),
 			'Server/config file in public assets',
 		);
 		const text = await readFile(path, 'utf8');

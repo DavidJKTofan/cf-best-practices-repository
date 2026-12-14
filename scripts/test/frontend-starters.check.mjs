@@ -6,7 +6,7 @@ import { frontendHarness, seedFrontend, starters } from './helpers/frontend-harn
 let server;
 before(
 	async () => {
-		server = frontendHarness();
+		server = await frontendHarness();
 		await server.listen();
 		const { DB } = await server.getWorker().getEnv();
 		await seedFrontend(DB, { starterCollection: true });

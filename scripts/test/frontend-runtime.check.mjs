@@ -6,7 +6,7 @@ import { frontendHarness, seedFrontend, pilots, PILOT_IDS, storePilot } from './
 let server, db;
 before(
 	async () => {
-		server = frontendHarness();
+		server = await frontendHarness();
 		await server.listen();
 		({ DB: db } = await server.getWorker().getEnv());
 		await seedFrontend(db);

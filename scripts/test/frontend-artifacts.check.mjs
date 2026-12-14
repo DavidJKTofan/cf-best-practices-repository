@@ -3,25 +3,32 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { checkPublicArtifacts, files } from '../release/artifacts.mjs';
+import { readBuildOutput } from '../release/build-output.mjs';
 import { elements, attr } from '../release/markup.mjs';
 
 test('built configuration retains the cache split, scoped assets, and no incidental bindings', async () => {
-	const config = JSON.parse(await readFile('dist/server/wrangler.json', 'utf8'));
-	assert.equal(config.exports.default.cache.enabled, false);
-	assert.equal(config.exports.PublicReads.cache.enabled, true);
+	const { worker, mode, isPreview } = await readBuildOutput();
+	assert.equal(mode, 'production', 'Deploy checks expect a production-mode build');
+	assert.equal(isPreview, false);
+	assert.equal(worker.exports.default.cache.enabled, false);
+	assert.equal(worker.exports.PublicReads.cache.enabled, true);
+	assert.equal(worker.cache?.enabled ?? false, false, 'No Worker-wide caching');
 	for (const path of ['/', '/catalog', '/catalog.md', '/families/*', '/practices/*', '/dashboard/api/*'])
-		assert.ok(config.assets.run_worker_first.includes(path));
-	assert.ok(!config.assets.run_worker_first.includes('/*'));
-	assert.notEqual(config.d1_databases[0].remote, true);
-	assert.equal(config.upload_source_maps, true);
-	assert.ok(!config.kv_namespaces?.length);
-	assert.ok(!config.images);
-	assert.equal(resolve('dist/server', config.assets.directory), resolve('dist/client'));
+		assert.ok(worker.assets.runWorkerFirst.includes(path));
+	assert.ok(!worker.assets.runWorkerFirst.includes('/*'));
+	assert.equal(worker.assets.notFoundHandling, '404-page');
+	assert.deepEqual(Object.keys(worker.env).sort(), ['ACCESS_AUD', 'ACCESS_TEAM_DOMAIN', 'ASSETS', 'DB', 'MY_RATE_LIMITER']);
+	assert.notEqual(worker.env.DB.dev?.remote, true);
+	assert.ok(!Object.values(worker.env).some((binding) => ['kv', 'images'].includes(binding.type)), 'No auto-provisioned SESSION/IMAGES');
+	assert.equal(worker.workersDev, false);
+	assert.equal(worker.previewUrls, false);
 });
 
 test('actual built public artifacts contain no maps, private modules, pilot fixtures or configuration', async () => {
-	await checkPublicArtifacts('dist/client');
-	const maps = (await files('dist/server')).filter((p) => p.endsWith('.map'));
+	const { assets, bundle } = await readBuildOutput();
+	await checkPublicArtifacts(assets);
+	// `cf deploy` uploads the server-side maps in the bundle (the former `upload_source_maps: true`).
+	const maps = (await files(bundle)).filter((p) => p.endsWith('.map'));
 	assert.ok(maps.length);
 	const mapped = (await Promise.all(maps.map(async (path) => JSON.parse(await readFile(path, 'utf8')).sources ?? []))).flat();
 	assert.ok(mapped.some((source) => source.includes('astro-reads.ts')));
@@ -38,8 +45,9 @@ test('reference and static interfaces retain the owner-approved system font stac
 });
 
 test('built static HTML keeps Markdown and footer links in safe new tabs', async () => {
+	const { assets } = await readBuildOutput();
 	for (const path of ['index.html', 'api-docs.html', 'dashboard.html', 'dashboard/editorial.html']) {
-		const nodes = elements(await readFile(`dist/client/${path}`, 'utf8'));
+		const nodes = elements(await readFile(resolve(assets, path), 'utf8'));
 		const footer = nodes.find((node) => node.tagName === 'footer');
 		assert.ok(footer, path);
 		const links = [

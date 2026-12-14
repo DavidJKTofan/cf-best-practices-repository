@@ -166,9 +166,15 @@ dist
 .yarn/install-state.gz
 .pnp.\*
 
-# wrangler project
+# Cloudflare CLI (cf) project: Build Output, generated types and local state
+
+.cloudflare/
+
+# Wrangler (D1 export/import only) and local secrets
 
 .dev.vars
+.dev.vars.*
+!.dev.vars.example
 .wrangler/
 .DS_Store
 d1_schema_creation.log

@@ -25,9 +25,11 @@ cp .dev.vars.example .dev.vars  # optional: enable local dashboard writes
 npm run dev
 ```
 
-Seed only an empty local database. Local development must not use a remote D1 binding. For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
+The project uses the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/): `npm run dev` runs `cf dev` (Astro with the Cloudflare Vite plugin) at http://localhost:4321, with [Local Explorer](https://developers.cloudflare.com/workers/local-development/local-explorer/) at `/cdn-cgi/local/explorer`. Worker settings live in `cloudflare.config.ts` and `cloudflare.worker.ts`; local data lives in `.cloudflare/state`. `wrangler.jsonc` exists only for D1 exports and large imports, which `cf` cannot do yet.
 
-The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. The same release deployed a tooling-patched build as `32826a5d-3aa7-4571-9248-fd82d57205db`; see the [release evidence](docs/rollout-2026-12-14.md).
+Seed only an empty local database. Local development must not use a remote D1 binding, and `cf d1` commands are remote unless you pass `--local`. For troubleshooting, see [AGENTS.md](AGENTS.md#local-development-with-cf--vite-troubleshooting). For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
+
+The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. Production is built and deployed with `cf` and serves `00b5f113-da37-40a3-b262-9b72ef1dd5c3`; see the [deployment evidence](docs/phase6/cf-cli-migration.md) and [status](docs/README.md#production-checkpoint--2026-12-14).
 
 ## Checks
 
@@ -36,11 +38,10 @@ npm test -- --run
 npm run typecheck
 npm run content:check
 npm run release:check
-npx wrangler types --check
 npm run frontend:check
 npm run build
 npm run frontend:test
-npm run deploy:check  # dry run only; uses the generated Astro configuration
+npm run deploy:check  # cf deploy --prebuilt --dry-run: checks the Build Output, sends no API requests
 ```
 
 Deployment and remote data changes require explicit approval; follow the [release runbook](docs/phase6/rehearsal-and-rollout.md). Current verification limits are recorded in [docs/README.md](docs/README.md#production-checkpoint--2026-12-14).

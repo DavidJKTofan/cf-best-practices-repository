@@ -23,7 +23,7 @@ Roles below identify who must act, not newly appointed people or production gran
 
 For each approved release, retain a new restricted private directory and a manifest binding all of the following. Do not place private paths, raw configuration/telemetry, identities, secrets, backups or bookmarks in this public repository.
 
-- Full source commit, source tree cleanliness, lockfile digests, exact Node/package-manager/Wrangler/framework versions and install/build commands.
+- Full source commit, source tree cleanliness, lockfile digests, exact Node/package-manager/`cf`/Wrangler/framework versions, install/build commands and the recorded Build Output mode.
 - Build/deployment/serving-version identifiers and timestamps, generated configuration digest, resolved binding/route/cache/asset settings and independently inspected target. Keep sensitive resolved values private.
 - Exact server bundle/module inventory and digests, matching static-asset manifest/digests and server source maps. Record how the bytes were captured from the deployment/build; a newly built `dist/` is only a candidate until matched.
 - Previous compatible deployed candidate and its corresponding retained bytes/configuration/dependencies/assets, schema baseline, lifecycle/runbook/client requirements and expected user-visible regression on rollback.

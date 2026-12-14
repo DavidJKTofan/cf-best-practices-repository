@@ -1,16 +1,18 @@
 {
-	// Editor IntelliSense for the Worker: runtime + Env types come from `npm run cf-typegen` (wrangler types)
+	// Editor IntelliSense for the Worker: runtime + Env types come from `npm run cf-typegen` (`cf workers types`,
+	// generated into the gitignored .cloudflare/types from cloudflare.config.ts)
 	"compilerOptions": {
 		"target": "es2024",
-		"module": "es2022",
+		"module": "esnext",
 		"moduleResolution": "bundler",
 		"lib": ["es2024"],
 		"types": [],
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"allowJs": true,
 		"checkJs": true,
 		"strict": true,
 		"skipLibCheck": true
 	},
-	"include": ["worker-configuration.d.ts", "src/**/*.js", "src/**/*.ts"]
+	"include": [".cloudflare/types/index.d.ts", "src/**/*.js", "src/**/*.ts"]
 }

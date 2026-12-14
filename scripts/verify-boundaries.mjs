@@ -40,7 +40,12 @@ export function checkBoundaries(files) {
 		const browser = file.startsWith('public/');
 		const server = file.startsWith('src/');
 		if (!browser && !server) continue;
-		if (browser && /(?:\.(?:ts|tsx|sql|map)$|(?:^|\/)(?:wrangler\.[^/]+|\.env(?:\.[^/]+)?|\.dev\.vars(?:\.[^/]+)?))/.test(file)) {
+		if (
+			browser &&
+			/(?:\.(?:ts|tsx|sql|map)$|(?:^|\/)(?:wrangler\.[^/]+|cloudflare\.(?:config|worker)\.[^/]+|\.cloudflare\/|worker\.config\.json$|\.env(?:\.[^/]+)?|\.dev\.vars(?:\.[^/]+)?))/.test(
+				file,
+			)
+		) {
 			errors.push(`${file}: server/configuration artifact must not be published`);
 		}
 		const references = [];
