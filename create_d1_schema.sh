@@ -81,6 +81,7 @@ if [[ "$SEED" == true ]]; then
 		execute_file ./data/phase5-products.sql
 		execute_file ./data/content-review-2026-11-30.sql
 		execute_file ./data/content-review-2026-12-14.sql
+		execute_file ./data/content-review-2026-12-14-corrections.sql
 		# Native Phase 5 snapshots are opt-in disposable previews, never ordinary/remote seeds.
 	fi
 fi

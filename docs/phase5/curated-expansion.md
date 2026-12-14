@@ -55,7 +55,8 @@ The ordinary active patch list, in order, is:
 3. `data/catalog-taxonomy.sql`
 4. **`data/phase5-products.sql`** — public labels for Access, Tunnel, Workers and D1 only; no entries, role grants or legacy assignments.
 5. `data/content-review-2026-11-30.sql` — ten corrections and three new legacy-authoritative recommendations. [Approved production application and seed refresh](../rollout-2026-11-30.md) completed November 30.
-6. `data/content-review-2026-12-14.sql` — seven new legacy-authoritative recommendations, no row changes; apply last. [Approved production application and seed refresh](../rollout-2026-12-14.md) completed December 14 (IDs 124–130).
+6. `data/content-review-2026-12-14.sql` — seven new legacy-authoritative recommendations, no row changes. [Approved production application and seed refresh](../rollout-2026-12-14.md) completed December 14 (IDs 124–130).
+7. `data/content-review-2026-12-14-corrections.sql` — three corrections (#37 optional Temporal API alternative, "PQC" wording for #102 and #124), description/notes only; apply last. [Approved production application and seed refresh](../rollout-2026-12-14-corrections.md) completed December 14 (three rows).
 
 `scripts/verify-content.py`, `create_d1_schema.sh --local --seed`, `db:seed:local`, Vitest and the built-frontend harness use that list. Every active file is applied twice, comparing full data, timestamps and sequences. Phase 5 itself added no migration, binding, dependency or seed refresh. Later approved releases refreshed the seed to **122** (November 30) and **129 legacy rows** (December 14); the dated audit still covers its original 119 IDs. Starter previews contain **133 published / 129 v1** rows; all four starters remain outside normal seeding and production.
 

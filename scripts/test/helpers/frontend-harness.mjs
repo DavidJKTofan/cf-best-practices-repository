@@ -67,6 +67,7 @@ export async function seedFrontend(db, { starterCollection = false } = {}) {
 		'data/phase5-products.sql',
 		'data/content-review-2026-11-30.sql',
 		'data/content-review-2026-12-14.sql',
+		'data/content-review-2026-12-14-corrections.sql',
 	]) {
 		await db.batch(split(await readFile(new URL(file, root), 'utf8')).map((sql) => db.prepare(sql)));
 	}

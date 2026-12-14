@@ -88,8 +88,8 @@ class DecemberReviewTests(unittest.TestCase):
                 ).fetchone()))
 
     def test_active_patch_order_is_synchronized_and_local_only(self):
-        self.assertEqual(PATCH, verifier.PATCHES[-1])
-        self.assertEqual("data/content-review-2026-11-30.sql", verifier.PATCHES[-2])
+        # Later dated patches may follow; this one must directly follow the November review.
+        self.assertEqual("data/content-review-2026-11-30.sql", verifier.PATCHES[verifier.PATCHES.index(PATCH) - 1])
         # `npm run db:seed:local` delegates to create_d1_schema.sh, so the shell script is the npm seeding list.
         scripts = json.loads((ROOT / "package.json").read_text())["scripts"]
         self.assertEqual("./create_d1_schema.sh --local --seed", scripts["db:seed:local"])

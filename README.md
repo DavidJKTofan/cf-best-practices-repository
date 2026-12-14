@@ -29,7 +29,7 @@ The project uses the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/c
 
 Seed only an empty local database. Local development must not use a remote D1 binding, and `cf d1` commands are remote unless you pass `--local`. For troubleshooting, see [AGENTS.md](AGENTS.md#local-development-with-cf--vite-troubleshooting). For forks, deployment setup and disposable previews, see [the project docs](docs/README.md#development-and-deployment).
 
-The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. Production is built and deployed with `cf` and serves `00b5f113-da37-40a3-b262-9b72ef1dd5c3`; see the [deployment evidence](docs/phase6/cf-cli-migration.md) and [status](docs/README.md#production-checkpoint--2026-12-14).
+The [December 14 review](data/content-review-2026-12-14.md) is live: production and the refreshed public seed contain **129 practices (110 Security)**. The [December 14 corrections](data/content-review-2026-12-14-corrections.md) (Temporal option, "PQC" wording) are live too. Production is built and deployed from `main` by Workers Builds with `cf` and serves `3225c7b5-43b9-4b0b-a8b7-62a77ca2e950`, so every push to `main` deploys; see the [release record](docs/rollout-2026-12-14-corrections.md), [`cf` migration evidence](docs/phase6/cf-cli-migration.md) and [status](docs/README.md#production-checkpoint--2026-12-14).
 
 ## Checks
 
